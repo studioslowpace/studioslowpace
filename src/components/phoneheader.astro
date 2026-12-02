@@ -16,7 +16,7 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
     </div>
    
  
-    <!-- 右側：身分顯示與登出按鈕 (統一由 Header 管理) -->
+    <!-- 右側：身分顯示與登出/登入按鈕 (統一由 Header 管理) -->
     <div class="hud-right-group">
       <div class="hud-user-profile">
         <span class="user-tag" id="hud-tier-tag">👤 載入中</span>
@@ -51,6 +51,7 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
   <div class="rpg-window embed-window" style="width: 100%; max-width: 420px; height: 520px; background: #fff; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--border-color, #e6dcc8); box-shadow: 0 16px 48px rgba(44, 36, 29, 0.15);">
     <div style="background: #0f172a; color: #38bdf8; padding: 12px 16px; font-size: 13px; font-weight: 500; display:flex; justify-content:space-between; align-items:center;">
       <span>◆ 空間客舍 · 身分認證 ◆</span>
+      <button type="button" id="close-rpg-modal-btn" style="border:none; background:none; color:#94a3b8; font-size:15px; cursor:pointer; line-height:1; padding:0 2px;" title="關閉">✕</button>
     </div>
     <div class="embed-frame-wrapper" style="flex:1; overflow-y: auto; padding: 16px; background: var(--bg-main, #faf6ee);">
       <LoginModal />
@@ -112,8 +113,10 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
   .hud-user-profile { display: flex; align-items: center; gap: 4px; font-size: 12px; }
   .user-tag { font-size: 11px; color: var(--text-muted, #8c7a6b); }
   #hud-name { color: var(--accent-hover, #52796f); font-weight: 600; }
-  .rpg-btn-logout { background: var(--danger-color, #e07a5f); color: #fff; border: none; padding: 4px 8px; border-radius: 8px; font-size: 11px; cursor: pointer; transition: opacity 0.2s; }
+  .rpg-btn-logout { background: var(--danger-color, #e07a5f); color: #fff; border: none; padding: 4px 8px; border-radius: 8px; font-size: 11px; cursor: pointer; transition: opacity 0.2s, background-color 0.2s; }
   .rpg-btn-logout:hover { opacity: 0.9; }
+  .rpg-btn-login { background: var(--accent-hover, #52796f); color: #fff; border: none; padding: 4px 10px; border-radius: 8px; font-size: 11px; cursor: pointer; transition: opacity 0.2s, background-color 0.2s; }
+  .rpg-btn-login:hover { opacity: 0.9; }
   .phone-sub-bar-clean { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted, #8c7a6b); width: 100%; padding: 2px 4px; }
   .phone-sub-bar-clean strong { color: var(--text-color, #2c241d); }
   .sub-bar-left { text-align: left; flex: 1; }
@@ -144,6 +147,88 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
   let presenceChannel = null;
   let onlineUsersMap = {};
   let allUserRecords = [];
+
+  // 依據目前身分切換右側按鈕為「登入」或「登出」
+  function syncAuthActionButton() {
+    const authBtn = document.getElementById('logout-trigger-btn');
+    if (!authBtn) return;
+
+    if (isGuest) {
+      authBtn.textContent = '🔑 登入';
+      authBtn.classList.remove('rpg-btn-logout');
+      authBtn.classList.add('rpg-btn-login');
+      authBtn.title = '登入會員或註冊帳號';
+    } else {
+      authBtn.textContent = '🚪 登出';
+      authBtn.classList.remove('rpg-btn-login');
+      authBtn.classList.add('rpg-btn-logout');
+      authBtn.title = '登出或切換帳號';
+    }
+  }
+
+  // 自動建立並進入訪客模式（未登入且無既有訪客時呼叫）
+  async function autoCreateGuestIdentity() {
+    let guestName = '';
+    let guestId = '';
+    let insertSuccess = false;
+    let attempts = 0;
+
+    while (!insertSuccess && attempts < 5) {
+      attempts++;
+      const { data: existingGuests, error: fetchError } = await supabase
+        .from(TABLE_NAME)
+        .select('name')
+        .like('name', '訪客 #%');
+
+      let nextIndex = 1;
+      if (!fetchError && existingGuests && existingGuests.length > 0) {
+        const numbers = existingGuests.map(g => {
+          const match = g.name.match(/訪客 #(\d+)/);
+          return match ? parseInt(match[1], 10) : 0;
+        });
+        const maxIndex = Math.max(...numbers, 0);
+        nextIndex = maxIndex + 1;
+      }
+
+      guestName = `訪客 #${nextIndex}`;
+      guestId = 'guest_' + Math.random().toString(36).substring(2, 11);
+
+      const guestData = {
+        user_id: guestId,
+        name: guestName,
+        role: '☁️ 訪客',
+        tier: '鄰里人',
+        avatar: '/assets/player1.png',
+        room: 'study',
+        gx: 2,
+        gy: 2,
+        reading_log: [],
+        updated_at: new Date().toISOString()
+      };
+
+      const { error: insertError } = await supabase.from(TABLE_NAME).insert([guestData]);
+      if (!insertError) {
+        insertSuccess = true;
+      }
+    }
+
+    if (insertSuccess) {
+      const now = new Date().getTime();
+      localStorage.setItem('space_guest_id', guestId);
+      localStorage.setItem('space_guest_name', guestName);
+      localStorage.setItem('space_guest_created_at', now.toString());
+      window.__TEMP_GUEST_ID = guestId;
+      window.__TEMP_GUEST_NAME = guestName;
+      return { guestId, guestName };
+    }
+
+    // 若寫入失敗，退回本地暫存訪客身分，避免卡死畫面
+    const fallbackId = 'guest_' + Math.random().toString(36).substring(2, 11);
+    const fallbackName = '訪客';
+    window.__TEMP_GUEST_ID = fallbackId;
+    window.__TEMP_GUEST_NAME = fallbackName;
+    return { guestId: fallbackId, guestName: fallbackName };
+  }
 
   async function initAuthHeader() {
     console.log("🔍 [F12 除錯 - Header] 開始初始化 Header 身分檢查...");
@@ -178,7 +263,6 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
     if (guestId) {
       if (!guestCreatedAt || (now - parseInt(guestCreatedAt, 10) > EXPIRE_TIME)) {
         console.warn("⏰ [Header] 訪客身分已超過 24 小時，自動清除本地訪客資料");
-        // 異步刪除資料庫舊訪客
         supabase.from(TABLE_NAME).delete().eq('user_id', guestId).then();
         
         localStorage.removeItem('space_guest_id');
@@ -201,6 +285,7 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
       if (nameEl) nameEl.textContent = currentUserName;
       if (tierEl) tierEl.textContent = '☁️ 訪客';
       if (modal) modal.style.display = 'none';
+      syncAuthActionButton();
 
       window.dispatchEvent(new CustomEvent('USER_AUTH_READY', { 
         detail: { userId: currentUserId, userName: currentUserName, isGuest: true } 
@@ -232,6 +317,7 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
       if (nameEl) nameEl.textContent = currentUserName;
       if (tierEl) tierEl.textContent = member?.tier ? `👤 ${member.tier}` : '👤 鄰里人';
       if (modal) modal.style.display = 'none';
+      syncAuthActionButton();
 
       window.dispatchEvent(new CustomEvent('USER_AUTH_READY', { 
         detail: { userId: currentUserId, userName: currentUserName, isGuest: false } 
@@ -239,10 +325,22 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
 
       initPresenceAndFetchData();
     } else {
-      currentUserName = '訪客';
-      if (nameEl) nameEl.textContent = '訪客';
-      if (tierEl) tierEl.textContent = '👤 未登入';
-      if (modal) modal.style.display = 'flex';
+      // 未登入會員也無既有訪客：自動建立並進入訪客模式
+      const created = await autoCreateGuestIdentity();
+      currentUserId = created.guestId;
+      currentUserName = created.guestName;
+      isGuest = true;
+
+      if (nameEl) nameEl.textContent = currentUserName;
+      if (tierEl) tierEl.textContent = '☁️ 訪客';
+      if (modal) modal.style.display = 'none';
+      syncAuthActionButton();
+
+      window.dispatchEvent(new CustomEvent('USER_AUTH_READY', { 
+        detail: { userId: currentUserId, userName: currentUserName, isGuest: true } 
+      }));
+
+      initPresenceAndFetchData();
     }
 
     setupHeaderEventListeners();
@@ -286,14 +384,16 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
   function openUserListModal(mode) {
     currentUserListMode = mode;
     const modalBox = document.getElementById('user-list-modal');
-    document.getElementById('user-list-modal-title').textContent = mode === 'online' ? "🟢 在線鄰里人名單" : "📜 全部鄰里人名單";
-    document.getElementById('user-search-input').value = '';
+    const titleEl = document.getElementById('user-list-modal-title');
+    const searchEl = document.getElementById('user-search-input');
+    if (titleEl) titleEl.textContent = mode === 'online' ? "🟢 在線鄰里人名單" : "📜 全部鄰里人名單";
+    if (searchEl) searchEl.value = '';
     renderUserListModalContent('');
-    modalBox.classList.remove('hidden');
+    modalBox?.classList.remove('hidden');
   }
 
   function closeUserListModal() {
-    document.getElementById('user-list-modal').classList.add('hidden');
+    document.getElementById('user-list-modal')?.classList.add('hidden');
   }
 
   function renderUserListModalContent(filter = '') {
@@ -339,30 +439,31 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
       const btn = e.target.closest('.header-dm-action-btn');
       if (btn) {
         const targetId = btn.getAttribute('data-target-id');
-        const targetName = encodeURIComponent(btn.getAttribute('data-target-name'));
+        const targetName = encodeURIComponent(btn.getAttribute('data-target-name') || '');
         closeUserListModal();
         window.location.href = `/?dm=${targetId}&name=${targetName}`;
       }
     });
 
-    // 監聽來自 LoginModal 的訊息 (支援訪客、登入與註冊)
-    window.addEventListener('message', async (event) => {
-      if (event.data && event.data.type === 'GUEST_LOGIN_SUCCESS') {
-        const now = new Date().getTime();
-        localStorage.setItem('space_guest_id', event.data.guestId);
-        localStorage.setItem('space_guest_name', event.data.name);
-        localStorage.setItem('space_guest_created_at', now.toString());
+    const rpgModal = document.getElementById('rpg-modal');
+    document.getElementById('close-rpg-modal-btn')?.addEventListener('click', () => {
+      if (rpgModal) rpgModal.style.display = 'none';
+    });
 
-        window.__TEMP_GUEST_ID = event.data.guestId;
-        window.__TEMP_GUEST_NAME = event.data.name;
-        
-        const modal = document.getElementById('rpg-modal');
-        if (modal) modal.style.display = 'none';
-        window.location.reload();
-      }
+    // 監聽來自 LoginModal 的訊息 (支援登入與註冊)
+    window.addEventListener('message', async (event) => {
       if (event.data && (event.data.type === 'LOGIN_SUCCESS' || event.data.type === 'REGISTER_SUCCESS')) {
-        const modal = document.getElementById('rpg-modal');
-        if (modal) modal.style.display = 'none';
+        const oldGuestId = localStorage.getItem('space_guest_id') || window.__TEMP_GUEST_ID;
+        if (oldGuestId) {
+          await supabase.from(TABLE_NAME).delete().eq('user_id', oldGuestId);
+        }
+        localStorage.removeItem('space_guest_id');
+        localStorage.removeItem('space_guest_name');
+        localStorage.removeItem('space_guest_created_at');
+        delete window.__TEMP_GUEST_ID;
+        delete window.__TEMP_GUEST_NAME;
+
+        if (rpgModal) rpgModal.style.display = 'none';
         window.location.reload();
       }
     });
@@ -372,7 +473,16 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
     const cancelLogoutBtn = document.getElementById('cancel-logout-btn');
     const confirmLogoutBtn = document.getElementById('confirm-logout-btn');
 
-    logoutTriggerBtn?.addEventListener('click', () => { if (logoutModal) logoutModal.style.display = 'flex'; });
+    logoutTriggerBtn?.addEventListener('click', () => {
+      // 訪客身分時：開啟登入/註冊 Modal
+      if (isGuest) {
+        if (rpgModal) rpgModal.style.display = 'flex';
+        return;
+      }
+      // 會員身分時：開啟登出確認彈窗
+      if (logoutModal) logoutModal.style.display = 'flex';
+    });
+
     cancelLogoutBtn?.addEventListener('click', () => { if (logoutModal) logoutModal.style.display = 'none'; });
 
     confirmLogoutBtn?.addEventListener('click', async () => {
