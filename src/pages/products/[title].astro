@@ -10,6 +10,59 @@ const { data: product, error } = await supabase
   .select('*')
   .eq('title', decodedTitle)
   .single();
+
+const categoryMap: Record<string, { label: string; subs: Record<string, string> }> = {
+  'new-books': {
+    label: '全新書',
+    subs: {
+      fiction: '小說',
+      prose: '散文',
+      poetry: '詩集',
+      'non-chinese': '非中文書',
+      'simplified-chinese': '簡體字書',
+      'other-books': '其他',
+    },
+  },
+  'used-books': {
+    label: '二手書',
+    subs: {
+      fiction: '小說',
+      prose: '散文',
+      poetry: '詩集',
+      'non-chinese': '非中文書',
+      'simplified-chinese': '簡體字書',
+      'other-books': '其他',
+    },
+  },
+  zine: {
+    label: '小誌 (Zine)',
+    subs: {
+      'zine-content': '主打內容',
+      'zine-design': '主打設計',
+      'zine-experimental': '主打實驗',
+    },
+  },
+  merchandise: {
+    label: '文創產品',
+    subs: {
+      postcard: '明信片',
+      stationery: '文具',
+      'daily-goods': '日常用品',
+      accessories: '飾物',
+    },
+  },
+};
+
+const mainCatSlug = product?.main_category || (product?.category && categoryMap[product.category] ? product.category : '');
+const subCatSlug = product?.sub_category || '';
+const mainCatInfo = mainCatSlug ? categoryMap[mainCatSlug] : null;
+const mainCatLabel = mainCatInfo ? mainCatInfo.label : (product?.category || '');
+const subCatLabel = mainCatInfo && subCatSlug ? (mainCatInfo.subs[subCatSlug] || subCatSlug) : '';
+
+const isCreatorCategory = mainCatSlug === 'zine' || mainCatSlug === 'merchandise';
+const labelAuthorText = isCreatorCategory ? '創作者' : '作者';
+const labelPublisherText = isCreatorCategory ? '尺寸' : '出版社';
+const labelDateText = isCreatorCategory ? '推出日期' : '出版日期';
 ---
 
 <Layout title={product ? product.title : '商品不存在'}>
@@ -17,48 +70,66 @@ const { data: product, error } = await supabase
     <div class="shop-container">
       <nav class="breadcrumb-bar">
         <div class="breadcrumb">
-          <a href="/products">全部商品</a> <span class="sep">/</span> <span>{product.title}</span>
+          <a href="/products">全部商品</a>
+          {mainCatSlug && mainCatLabel && (
+            <>
+              <span class="sep">/</span>
+              <a href={`/products?main_category=${encodeURIComponent(mainCatSlug)}`}>{mainCatLabel}</a>
+            </>
+          )}
+          {mainCatSlug && subCatSlug && subCatLabel && (
+            <>
+              <span class="sep">/</span>
+              <a href={`/products?main_category=${encodeURIComponent(mainCatSlug)}&sub_category=${encodeURIComponent(subCatSlug)}`}>
+                {subCatLabel}
+              </a>
+            </>
+          )}
+          <span class="sep">/</span>
+          <span>{product.title}</span>
         </div>
+
         <!-- 管理員模式專用編輯按鈕 -->
         <div class="admin-detail-action">
-          <button id="btn-edit-current" 
+          <button
+            id="btn-edit-current"
             data-id={product.id}
             data-title={product.title}
             data-author={product.author || ''}
             data-publisher={product.publisher || ''}
+            data-publish_date={product.publish_date || ''}
             data-price={product.price}
+            data-main_category={mainCatSlug || 'new-books'}
+            data-sub_category={subCatSlug || 'fiction'}
             data-category={product.category || ''}
             data-badge={product.badge || ''}
             data-image={product.images?.[0] || ''}
             data-description={product.description || ''}
             data-shipping={product.shipping_info || ''}
-          >✏️ 編輯此商品</button>
+          >
+            ✏️ 編輯此商品
+          </button>
         </div>
       </nav>
 
       <div class="product-main">
         <div class="gallery-section">
-          {product.images && product.images.length > 0 && (
-            <div class="thumbnail-list">
-              {product.images.map((img: string, index: number) => (
-                <button class={`thumb-btn ${index === 0 ? 'active' : ''}`} data-src={img}>
-                  <img src={img} alt={`${product.title} 縮圖 ${index + 1}`} />
-                </button>
-              ))}
-            </div>
-          )}
           <div class="main-image">
-            <img id="current-img" src={product.images?.[0] || 'https://via.placeholder.com/600x600'} alt={product.title} />
+            <img
+              id="current-img"
+              src={product.images?.[0] || 'https://via.placeholder.com/600x600'}
+              alt={product.title}
+            />
           </div>
         </div>
 
         <div class="info-section">
           <h1 class="product-title">{product.title}</h1>
-          
+
           <div class="meta-info">
-            {product.author && <p>作者：{product.author}</p>}
-            {product.publisher && <p>出版社：{product.publisher}</p>}
-            {product.publish_date && <p>出版日期：{product.publish_date}</p>}
+            {product.author && <p>{labelAuthorText}：{product.author}</p>}
+            {product.publisher && <p>{labelPublisherText}：{product.publisher}</p>}
+            {product.publish_date && <p>{labelDateText}：{product.publish_date}</p>}
           </div>
 
           <div class="price-tag">
@@ -97,15 +168,12 @@ const { data: product, error } = await supabase
 
         <div class="tab-content">
           <div id="tab-description" class="tab-pane active">
-            <h3 class="pane-title">商品描述</h3>
             <div class="pane-body whitespace-pre">{product.description || '暫無描述'}</div>
           </div>
           <div id="tab-shipping" class="tab-pane">
-            <h3 class="pane-title">送貨及付款方式</h3>
             <div class="pane-body whitespace-pre">{product.shipping_info || '順豐速運 / 郵政寄送'}</div>
           </div>
           <div id="tab-reviews" class="tab-pane">
-            <h3 class="pane-title">顧客評價</h3>
             <div class="pane-body whitespace-pre">{product.reviews || '暫無顧客評價'}</div>
           </div>
         </div>
@@ -131,27 +199,42 @@ const { data: product, error } = await supabase
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>作者</label>
+            <label id="edit-label-author">{labelAuthorText}</label>
             <input type="text" id="prod-author" />
           </div>
           <div class="form-group">
-            <label>出版社</label>
+            <label id="edit-label-publisher">{labelPublisherText}</label>
             <input type="text" id="prod-publisher" />
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>價格 (Price)*</label>
-            <input type="number" step="0.01" id="prod-price" required />
+            <label id="edit-label-date">{labelDateText}</label>
+            <input type="text" id="prod-publish_date" placeholder="例如: 2026年11月" />
           </div>
           <div class="form-group">
-            <label>分類 Slug</label>
-            <input type="text" id="prod-category" />
+            <label>價格 (Price)*</label>
+            <input type="number" step="0.01" id="prod-price" required />
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>右上角標籤 (Badge)</label>
+            <label>主分類 (Main Category)*</label>
+            <select id="prod-main_category" required>
+              <option value="new-books">全新書</option>
+              <option value="used-books">二手書</option>
+              <option value="zine">小誌 (Zine)</option>
+              <option value="merchandise">文創產品</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>子分類 (Sub Category)*</label>
+            <select id="prod-sub_category" required></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>上中角標籤 (Badge)</label>
             <input type="text" id="prod-badge" />
           </div>
           <div class="form-group">
@@ -179,16 +262,66 @@ const { data: product, error } = await supabase
 <script>
   import { supabase } from '../../lib/supabase';
 
-  const thumbBtns = document.querySelectorAll('.thumb-btn');
-  const mainImg = document.getElementById('current-img') as HTMLImageElement;
+  const subCategoryOptions: Record<string, { value: string; label: string }[]> = {
+    'new-books': [
+      { value: 'fiction', label: '小說' },
+      { value: 'prose', label: '散文' },
+      { value: 'poetry', label: '詩集' },
+      { value: 'non-chinese', label: '非中文書' },
+      { value: 'simplified-chinese', label: '簡體字書' },
+      { value: 'other-books', label: '其他' }
+    ],
+    'used-books': [
+      { value: 'fiction', label: '小說' },
+      { value: 'prose', label: '散文' },
+      { value: 'poetry', label: '詩集' },
+      { value: 'non-chinese', label: '非中文書' },
+      { value: 'simplified-chinese', label: '簡體字書' },
+      { value: 'other-books', label: '其他' }
+    ],
+    zine: [
+      { value: 'zine-content', label: '主打內容' },
+      { value: 'zine-design', label: '主打設計' },
+      { value: 'zine-experimental', label: '主打實驗' }
+    ],
+    merchandise: [
+      { value: 'postcard', label: '明信片' },
+      { value: 'stationery', label: '文具' },
+      { value: 'daily-goods', label: '日常用品' },
+      { value: 'accessories', label: '飾物' }
+    ]
+  };
 
-  thumbBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      thumbBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const newSrc = btn.getAttribute('data-src');
-      if (newSrc && mainImg) mainImg.src = newSrc;
-    });
+  const mainCatSelect = document.getElementById('prod-main_category') as HTMLSelectElement;
+  const subCatSelect = document.getElementById('prod-sub_category') as HTMLSelectElement;
+  const editLabelAuthor = document.getElementById('edit-label-author');
+  const editLabelPublisher = document.getElementById('edit-label-publisher');
+  const editLabelDate = document.getElementById('edit-label-date');
+
+  function updateModalLabelsAndSubcats(mainVal: string, selectedSub = '') {
+    if (subCatSelect && subCategoryOptions[mainVal]) {
+      subCatSelect.innerHTML = '';
+      subCategoryOptions[mainVal].forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub.value;
+        opt.textContent = sub.label;
+        if (sub.value === selectedSub) opt.selected = true;
+        subCatSelect.appendChild(opt);
+      });
+    }
+    if (mainVal === 'zine' || mainVal === 'merchandise') {
+      if (editLabelAuthor) editLabelAuthor.innerText = '創作者';
+      if (editLabelPublisher) editLabelPublisher.innerText = '尺寸';
+      if (editLabelDate) editLabelDate.innerText = '推出日期';
+    } else {
+      if (editLabelAuthor) editLabelAuthor.innerText = '作者';
+      if (editLabelPublisher) editLabelPublisher.innerText = '出版社';
+      if (editLabelDate) editLabelDate.innerText = '出版日期';
+    }
+  }
+
+  mainCatSelect?.addEventListener('change', (e) => {
+    updateModalLabelsAndSubcats((e.target as HTMLSelectElement).value);
   });
 
   const btnMinus = document.getElementById('btn-minus');
@@ -226,8 +359,7 @@ const { data: product, error } = await supabase
 
     const title = titleEl ? titleEl.textContent?.trim() : '';
     const priceText = priceTagEl ? priceTagEl.textContent?.trim() : '0';
-    
-    // 從價格字串中解析出數字 (例如 "HK$140.00" -> 140)
+
     const priceMatch = priceText.replace(/[^0-9.]/g, '');
     const price = priceMatch ? parseFloat(priceMatch) : 0;
     const currency = priceText.includes('HK$') ? 'HK$' : '$';
@@ -257,11 +389,9 @@ const { data: product, error } = await supabase
     }
   }
 
-  // 綁定加入購物車按鈕
   const addCartBtn = document.querySelector('.btn-add-cart');
   addCartBtn?.addEventListener('click', () => addToCart(false));
 
-  // 綁定立即購買按鈕 (加入購物車後跳轉到結帳頁)
   const buyNowBtn = document.querySelector('.btn-buy-now');
   buyNowBtn?.addEventListener('click', () => addToCart(true));
 
@@ -275,8 +405,8 @@ const { data: product, error } = await supabase
   const prodTitleInput = document.getElementById('prod-title') as HTMLInputElement;
   const prodAuthorInput = document.getElementById('prod-author') as HTMLInputElement;
   const prodPublisherInput = document.getElementById('prod-publisher') as HTMLInputElement;
+  const prodDateInput = document.getElementById('prod-publish_date') as HTMLInputElement;
   const prodPriceInput = document.getElementById('prod-price') as HTMLInputElement;
-  const prodCategoryInput = document.getElementById('prod-category') as HTMLInputElement;
   const prodBadgeInput = document.getElementById('prod-badge') as HTMLInputElement;
   const prodImageInput = document.getElementById('prod-image') as HTMLInputElement;
   const prodDescInput = document.getElementById('prod-description') as HTMLTextAreaElement;
@@ -288,8 +418,13 @@ const { data: product, error } = await supabase
     prodTitleInput.value = dataset.title || '';
     prodAuthorInput.value = dataset.author || '';
     prodPublisherInput.value = dataset.publisher || '';
+    prodDateInput.value = dataset.publish_date || '';
     prodPriceInput.value = dataset.price || '';
-    prodCategoryInput.value = dataset.category || '';
+
+    const mCat = dataset.main_category || 'new-books';
+    mainCatSelect.value = mCat;
+    updateModalLabelsAndSubcats(mCat, dataset.sub_category || '');
+
     prodBadgeInput.value = dataset.badge || '';
     prodImageInput.value = dataset.image || '';
     prodDescInput.value = dataset.description || '';
@@ -309,8 +444,10 @@ const { data: product, error } = await supabase
       title: prodTitleInput.value,
       author: prodAuthorInput.value,
       publisher: prodPublisherInput.value,
+      publish_date: prodDateInput.value,
       price: parseFloat(prodPriceInput.value),
-      category: prodCategoryInput.value,
+      main_category: mainCatSelect.value,
+      sub_category: subCatSelect.value,
       badge: prodBadgeInput.value,
       images: prodImageInput.value ? [prodImageInput.value] : [],
       description: prodDescInput.value,
@@ -329,9 +466,10 @@ const { data: product, error } = await supabase
 
 <style>
   .shop-container { max-width: 1080px; margin: 0 auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #333; }
-  .breadcrumb-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; margin-bottom: 30px; }
-  .breadcrumb { font-size: 14px; color: #666; }
+  .breadcrumb-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eee; margin-bottom: 30px; }
+  .breadcrumb { font-size: 14px; color: #666; flex-wrap: wrap; display: flex; align-items: center; }
   .breadcrumb a { color: #666; text-decoration: none; }
+  .breadcrumb a:hover { color: #c99e58; }
   .breadcrumb .sep { margin: 0 8px; color: #ccc; }
 
   .admin-detail-action { display: none; }
@@ -341,13 +479,28 @@ const { data: product, error } = await supabase
 
   .product-main { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 60px; }
   @media (max-width: 768px) { .product-main { grid-template-columns: 1fr; } }
-  .gallery-section { display: flex; gap: 15px; }
-  .thumbnail-list { display: flex; flex-direction: column; gap: 10px; }
-  .thumb-btn { width: 60px; height: 60px; border: 1px solid #e5e5e5; padding: 2px; background: none; cursor: pointer; }
-  .thumb-btn.active { border-color: #cda861; }
-  .thumb-btn img { width: 100%; height: 100%; object-fit: cover; }
-  .main-image { flex: 1; background-color: #f7f7f7; display: flex; align-items: center; justify-content: center; min-height: 400px; }
-  .main-image img { max-width: 100%; height: auto; object-fit: contain; }
+
+  .gallery-section { display: flex; }
+  .main-image {
+    flex: 1;
+    background-color: #eef6fa;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    padding: 20px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .main-image img {
+    max-width: 100%;
+    max-height: 460px;
+    height: auto;
+    object-fit: contain;
+    border-radius: 4px;
+  }
+
   .info-section { display: flex; flex-direction: column; }
   .product-title { font-size: 22px; font-weight: 400; margin: 0 0 20px 0; line-height: 1.4; color: #222; }
   .meta-info { font-size: 14px; color: #666; line-height: 1.8; margin-bottom: 25px; }
@@ -368,25 +521,29 @@ const { data: product, error } = await supabase
   .tab-btn { background: none; border: none; padding: 15px 0; font-size: 15px; color: #888; cursor: pointer; position: relative; }
   .tab-btn.active { color: #333; }
   .tab-btn.active::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px; background-color: #c99e58; }
-  .tab-content { padding: 40px 0; text-align: center; }
+  .tab-content { padding: 32px 0; text-align: center; }
   .tab-pane { display: none; }
   .tab-pane.active { display: block; }
-  .pane-title { font-size: 18px; font-weight: 400; margin-bottom: 15px; position: relative; display: inline-block; }
-  .pane-title::after { content: ''; display: block; width: 30px; height: 2px; background-color: #c99e58; margin: 8px auto 0 auto; }
-  .pane-body { max-width: 600px; margin: 30px auto 0 auto; text-align: left; line-height: 1.8; color: #444; font-size: 14px; }
+  .pane-body { max-width: 600px; margin: 0 auto; text-align: left; line-height: 1.8; color: #444; font-size: 14px; }
   .whitespace-pre { white-space: pre-line; }
   .not-found { text-align: center; padding: 80px 20px; }
 
   /* Modal 樣式 */
-  .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center; }
-  .modal-card { background: #fff; width: 500px; max-width: 90%; padding: 30px; border-radius: 4px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-height: 90vh; overflow-y: auto; }
+  .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; padding: 24px 16px; box-sizing: border-box; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+  .modal-card { background: #fff; width: 100%; max-width: 500px; padding: 28px 24px; box-sizing: border-box; border-radius: 6px; box-shadow: 0 10px 25px rgba(0,0,0,0.12); max-height: calc(100vh - 48px); overflow-y: auto; }
   .modal-card h3 { margin-top: 0; font-size: 18px; margin-bottom: 20px; font-weight: 500; }
   .form-group { margin-bottom: 15px; }
   .form-row { display: flex; gap: 15px; }
   .form-row .form-group { flex: 1; }
   .form-group label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; }
-  .form-group input, .form-group textarea { width: 100%; padding: 8px 10px; border: 1px solid #ddd; font-size: 13px; outline: none; border-radius: 2px; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 10px; box-sizing: border-box; border: 1px solid #ddd; font-size: 13px; outline: none; border-radius: 2px; background: #fff; }
   .modal-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px; }
   .btn-cancel { background: #f0f0f0; border: none; padding: 8px 16px; font-size: 13px; cursor: pointer; }
   .btn-submit { background: #c99e58; color: #fff; border: none; padding: 8px 16px; font-size: 13px; cursor: pointer; }
+
+  @media (max-width: 768px) {
+    .main-image { min-height: 280px; }
+    .form-row { flex-direction: column; gap: 0; }
+    .tab-header { gap: 24px; }
+  }
 </style>
