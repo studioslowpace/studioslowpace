@@ -628,6 +628,24 @@ import { supabase } from '../lib/supabase';
             display: block;
         }
 
+        /* 限制最多顯示 2 行（標題用） */
+.text-ellipsis-2line {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 限制最多顯示 3 行（內文用，讓列表不用全部展開） */
+.text-ellipsis-3line {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
         .task-card-footer {
             font-size: 0.7rem;
             display: flex;
@@ -1587,7 +1605,7 @@ window.onload = async function() {
                         <div class="task-card-header">
                             <div class="avatar-circle-orange">${cEmoji}</div>
                             <div style="flex: 1; min-width: 0;">
-                                <h3 class="task-card-title">${tTitle}</h3>
+                                <h3 class="task-card-title text-ellipsis-2line">${tTitle}</h3>
                                 <p class="task-card-subtitle">委託人：${cName} • ${count}人已接單</p>
                             </div>
                         </div>
@@ -1595,7 +1613,7 @@ window.onload = async function() {
                         <div style="margin-bottom: 0.5rem;">
                             <span class="tag-orange">${tTag}</span>
                         </div>
-                        <p class="task-card-description">${tDetails}</p>
+                        <p class="task-card-description text-ellipsis-3line">${tDetails}</p>
                     </div>
                     <div class="task-card-footer">
                         <div class="reward-info-text">
