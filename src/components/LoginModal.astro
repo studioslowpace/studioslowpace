@@ -18,9 +18,9 @@
   </div>
 
   <!-- 切換登入與註冊分頁 (忘記密碼時隱藏) -->
-  <div id="mode-tabs-container" style="display: flex; gap: 8px; margin-bottom: 24px; background: #f4efe6; padding: 4px; border-radius: 10px; position: relative; z-index: 2;">
-    <button type="button" id="tab-login-mode" class="auth-tab-btn" style="flex:1; padding:10px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; cursor:pointer; font-weight:500; font-size:0.9rem; transition: all 0.2s;">會員登入</button>
-    <button type="button" id="tab-register-mode" class="auth-tab-btn" style="flex:1; padding:10px; background:transparent; color:#8c8275; border:none; border-radius:8px; cursor:pointer; font-size:0.9rem; transition: all 0.2s;">註冊帳號</button>
+  <div id="mode-tabs-container" style="display: flex; gap: 8px; margin-bottom: 24px; background: #f4efe6; padding: 4px; border-radius: 10px;">
+    <button id="tab-login-mode" class="auth-tab-btn" style="flex:1; padding:10px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; cursor:pointer; font-weight:500; font-size:0.9rem; transition: all 0.2s;">會員登入</button>
+    <button id="tab-register-mode" class="auth-tab-btn" style="flex:1; padding:10px; background:transparent; color:#8c8275; border:none; border-radius:8px; cursor:pointer; font-size:0.9rem; transition: all 0.2s;">註冊帳號</button>
   </div>
 
   <!-- 會員登入表單區塊 -->
@@ -42,10 +42,10 @@
       </div>
     </div>
     
-    <button type="button" id="login-submit-btn" style="width:100%; padding:13px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; font-weight:500; cursor:pointer; margin-bottom: 16px; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(60,56,53,0.15);">登入空間</button>
+    <button id="login-submit-btn" style="width:100%; padding:13px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; font-weight:500; cursor:pointer; margin-bottom: 16px; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(60,56,53,0.15);">登入空間</button>
     
     <div style="text-align: center;">
-      <button type="button" id="forgot-password-link" style="background: none; border: none; color: #8c8275; cursor: pointer; font-size: 0.85rem; text-decoration: underline; padding: 0;">忘記密碼？</button>
+      <button id="forgot-password-link" style="background: none; border: none; color: #8c8275; cursor: pointer; font-size: 0.85rem; text-decoration: underline; padding: 0;">忘記密碼？</button>
     </div>
   </div>
 
@@ -61,10 +61,10 @@
       <input type="email" id="forgot-email" placeholder="your@email.com" style="width:100%; padding:12px 14px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; font-size: 0.9rem;" />
     </div>
 
-    <button type="button" id="forgot-submit-btn" style="width:100%; padding:13px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; font-weight:500; cursor:pointer; margin-bottom: 12px; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(60,56,53,0.15);">發送重設密碼信</button>
+    <button id="forgot-submit-btn" style="width:100%; padding:13px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; font-weight:500; cursor:pointer; margin-bottom: 12px; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(60,56,53,0.15);">發送重設密碼信</button>
     
     <div style="text-align: center;">
-      <button type="button" id="back-to-login-btn" style="background: none; border: none; color: #8c8275; cursor: pointer; font-size: 0.85rem; text-decoration: underline; padding: 0;">← 返回登入</button>
+      <button id="back-to-login-btn" style="background: none; border: none; color: #8c8275; cursor: pointer; font-size: 0.85rem; text-decoration: underline; padding: 0;">← 返回登入</button>
     </div>
   </div>
 
@@ -138,10 +138,8 @@
         <span style="font-size:0.8rem; color:#8c8275;">分身二號</span>
       </label>
     </div>
-
-    <div id="register-feedback" style="display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; font-size: 0.8rem; line-height: 1.45;"></div>
     
-    <button type="button" id="register-submit-btn" style="width:100%; padding:13px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; font-weight:500; cursor:pointer; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(60,56,53,0.15);">註冊並建立身分</button>
+    <button id="register-submit-btn" style="width:100%; padding:13px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; font-weight:500; cursor:pointer; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(60,56,53,0.15);">註冊並建立身分</button>
   </div>
 </div>
 
@@ -155,26 +153,6 @@
   const loginFormContainer = document.getElementById('login-form-container');
   const registerFormContainer = document.getElementById('register-form-container');
   const forgotFormContainer = document.getElementById('forgot-form-container');
-  const registerFeedback = document.getElementById('register-feedback');
-
-  function showRegisterFeedback(message, isError = true) {
-    if (!registerFeedback) {
-      alert(message);
-      return;
-    }
-    registerFeedback.textContent = message;
-    registerFeedback.style.display = 'block';
-    registerFeedback.style.background = isError ? '#fef2f2' : '#f0fdf4';
-    registerFeedback.style.color = isError ? '#b91c1c' : '#15803d';
-    registerFeedback.style.border = isError ? '1px solid #fecaca' : '1px solid #bbf7d0';
-  }
-
-  function clearRegisterFeedback() {
-    if (registerFeedback) {
-      registerFeedback.style.display = 'none';
-      registerFeedback.textContent = '';
-    }
-  }
 
   // 切換樣式 Helper
   function updateTabs(activeTab) {
@@ -190,30 +168,21 @@
     });
   }
 
-  function switchToLoginTab() {
+  tabLoginMode?.addEventListener('click', () => {
     updateTabs(tabLoginMode);
     if (modeTabsContainer) modeTabsContainer.style.display = 'flex';
     if (loginFormContainer) loginFormContainer.style.display = 'block';
     if (registerFormContainer) registerFormContainer.style.display = 'none';
     if (forgotFormContainer) forgotFormContainer.style.display = 'none';
-  }
+  });
 
-  function switchToRegisterTab() {
-    clearRegisterFeedback();
+  tabRegisterMode?.addEventListener('click', () => {
     updateTabs(tabRegisterMode);
     if (modeTabsContainer) modeTabsContainer.style.display = 'flex';
     if (registerFormContainer) registerFormContainer.style.display = 'block';
     if (loginFormContainer) loginFormContainer.style.display = 'none';
     if (forgotFormContainer) forgotFormContainer.style.display = 'none';
-  }
-
-  tabLoginMode?.addEventListener('click', switchToLoginTab);
-  tabRegisterMode?.addEventListener('click', switchToRegisterTab);
-
-  // 若網址帶有 ?mode=register，自動切到註冊分頁
-  if (new URLSearchParams(window.location.search).get('mode') === 'register') {
-    switchToRegisterTab();
-  }
+  });
 
   // 忘記密碼介面切換
   document.getElementById('forgot-password-link')?.addEventListener('click', () => {
@@ -223,11 +192,16 @@
     if (forgotFormContainer) forgotFormContainer.style.display = 'block';
   });
 
-  document.getElementById('back-to-login-btn')?.addEventListener('click', switchToLoginTab);
+  document.getElementById('back-to-login-btn')?.addEventListener('click', () => {
+    if (modeTabsContainer) modeTabsContainer.style.display = 'flex';
+    updateTabs(tabLoginMode);
+    if (loginFormContainer) loginFormContainer.style.display = 'block';
+    if (forgotFormContainer) forgotFormContainer.style.display = 'none';
+  });
 
   // 密碼顯示/隱藏切換功能
   function setupPasswordToggle(inputId, toggleBtnId) {
-    const input = document.getElementById(inputId) as HTMLInputElement | null;
+    const input = document.getElementById(inputId);
     const btn = document.getElementById(toggleBtnId);
     btn?.addEventListener('click', () => {
       if (!input || !btn) return;
@@ -251,19 +225,17 @@
     labels?.forEach(label => {
       label.addEventListener('click', () => {
         labels.forEach(l => {
-          const el = l as HTMLElement;
-          el.style.background = '#ffffff';
-          el.style.border = '1px solid #e5dfd5';
-          const span = el.querySelector('span');
-          if (span) { span.style.color = '#8c8275'; span.style.fontWeight = '400'; }
+          l.style.background = '#ffffff';
+          l.style.border = '1px solid #e5dfd5';
+          const span = l.querySelector('span');
+          if(span) { span.style.color = '#8c8275'; span.style.fontWeight = '400'; }
         });
-        const activeEl = label as HTMLElement;
-        activeEl.style.background = activeBg;
-        activeEl.style.border = activeBorder;
-        const activeSpan = activeEl.querySelector('span');
-        if (activeSpan) { activeSpan.style.color = activeText; activeSpan.style.fontWeight = '500'; }
-        const radio = activeEl.querySelector('input[type="radio"]') as HTMLInputElement | null;
-        if (radio) radio.checked = true;
+        label.style.background = activeBg;
+        label.style.border = activeBorder;
+        const activeSpan = label.querySelector('span');
+        if(activeSpan) { activeSpan.style.color = activeText; activeSpan.style.fontWeight = '500'; }
+        const radio = label.querySelector('input[type="radio"]');
+        if(radio) radio.checked = true;
       });
     });
   }
@@ -271,8 +243,8 @@
 
   // 會員登入
   document.getElementById('login-submit-btn')?.addEventListener('click', async () => {
-    const email = (document.getElementById('login-email') as HTMLInputElement | null)?.value.trim() || '';
-    const password = (document.getElementById('login-password') as HTMLInputElement | null)?.value.trim() || '';
+    const email = document.getElementById('login-email')?.value.trim() || '';
+    const password = document.getElementById('login-password')?.value.trim() || '';
     if (!email || !password) { alert('請完整填寫 Email 與密碼'); return; }
 
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -281,77 +253,54 @@
   });
 
   // 會員註冊（透過 options.data 傳遞資料，交由 Supabase Trigger 自動寫入雙表）
-  const registerSubmitBtn = document.getElementById('register-submit-btn') as HTMLButtonElement | null;
-  registerSubmitBtn?.addEventListener('click', async () => {
-    clearRegisterFeedback();
-
-    const name = (document.getElementById('register-name') as HTMLInputElement | null)?.value.trim() || '';
-    const email = (document.getElementById('register-email') as HTMLInputElement | null)?.value.trim() || '';
-    let phone = (document.getElementById('register-phone') as HTMLInputElement | null)?.value.trim() || '';
-    let ig = (document.getElementById('register-ig') as HTMLInputElement | null)?.value.trim() || '';
-    const password = (document.getElementById('register-password') as HTMLInputElement | null)?.value.trim() || '';
-    const passwordConfirm = (document.getElementById('register-password-confirm') as HTMLInputElement | null)?.value.trim() || '';
-    const role = (document.getElementById('register-role') as HTMLSelectElement | null)?.value || '漫步者';
-    const selectedAvatar = document.querySelector('input[name="register-avatar"]:checked') as HTMLInputElement | null;
+  document.getElementById('register-submit-btn')?.addEventListener('click', async () => {
+    const name = document.getElementById('register-name')?.value.trim() || '';
+    const email = document.getElementById('register-email')?.value.trim() || '';
+    let phone = document.getElementById('register-phone')?.value.trim() || '';
+    let ig = document.getElementById('register-ig')?.value.trim() || '';
+    const password = document.getElementById('register-password')?.value.trim() || '';
+    const passwordConfirm = document.getElementById('register-password-confirm')?.value.trim() || '';
+    const role = document.getElementById('register-role')?.value || '漫步者';
+    const selectedAvatar = document.querySelector('input[name="register-avatar"]:checked');
     const avatarVal = selectedAvatar ? selectedAvatar.value : '/assets/player1.png';
 
-    if (!name || !email || (!phone && !ig) || !password || !passwordConfirm) {
-      showRegisterFeedback('請完整填寫必填欄位（聯絡電話與 IG 帳號至少需填寫其中一項）。', true);
-      return;
+    if (!name || !email || (!phone && !ig) || !password || !passwordConfirm) { 
+      alert('請完整填寫必填欄位（聯絡電話與 IG 帳號至少需填寫其中一項）'); 
+      return; 
     }
 
     if (phone && !ig) { ig = phone; }
     else if (!phone && ig) { phone = ig; }
 
-    if (password !== passwordConfirm) {
-      showRegisterFeedback('兩次輸入的密碼不相符。', true);
-      return;
-    }
-    if (password.length < 6) {
-      showRegisterFeedback('密碼長度至少需要 6 個字元。', true);
-      return;
-    }
+    if (password !== passwordConfirm) { alert('兩次輸入的密碼不相符'); return; }
+    if (password.length < 6) { alert('密碼長度至少需要 6 個字元'); return; }
 
-    const originalText = registerSubmitBtn.textContent || '註冊並建立身分';
-    registerSubmitBtn.disabled = true;
-    registerSubmitBtn.textContent = '註冊處理中...';
-
-    try {
-      const { error: authError } = await supabase.auth.signUp({ 
-        email, 
-        password,
-        options: {
-          data: {
-            name: name,
-            role: role,
-            avatar: avatarVal,
-            phone: phone,
-            ig: ig
-          }
+    const { data: authData, error: authError } = await supabase.auth.signUp({ 
+      email, 
+      password,
+      options: {
+        data: {
+          name: name,
+          role: role,
+          avatar: avatarVal,
+          phone: phone,
+          ig: ig
         }
-      });
-
-      if (authError) {
-        console.error('❌ [註冊失敗]:', authError);
-        showRegisterFeedback('註冊失敗：' + authError.message, true);
-        return;
       }
+    });
 
-      showRegisterFeedback('註冊成功！驗證信已寄出，請至您的信箱收取驗證信完成開通。', false);
-      alert('註冊成功！驗證信已寄出，請至您的信箱收取驗證信完成開通。');
-      window.parent.postMessage({ type: 'REGISTER_SUCCESS' }, '*');
-    } catch (err: any) {
-      console.error('❌ [註冊發生例外]:', err);
-      showRegisterFeedback('註冊發生錯誤：' + (err?.message || '請稍後再試'), true);
-    } finally {
-      registerSubmitBtn.disabled = false;
-      registerSubmitBtn.textContent = originalText;
+    if (authError) { 
+      alert('註冊失敗：' + authError.message); 
+      return; 
     }
+
+    alert('註冊成功！驗證信已寄出，請至您的信箱收取驗證信完成開通。');
+    window.parent.postMessage({ type: 'REGISTER_SUCCESS' }, '*');
   });
 
   // 發送重設密碼信
   document.getElementById('forgot-submit-btn')?.addEventListener('click', async () => {
-    const email = (document.getElementById('forgot-email') as HTMLInputElement | null)?.value.trim() || '';
+    const email = document.getElementById('forgot-email')?.value.trim() || '';
     if (!email) { alert('請輸入您的電子信箱 (Email)'); return; }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/profile`,
