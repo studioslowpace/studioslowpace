@@ -75,6 +75,8 @@ const sidebarCategories = [
     ]
   }
 ];
+
+const activeCategoryObj = sidebarCategories.find(cat => cat.mainSlug === mainCategory) || null;
 ---
 
 <Layout title="全部商品 - 商店主頁">
@@ -89,23 +91,14 @@ const sidebarCategories = [
             {sidebarCategories.map(cat => {
               const isMainActive = mainCategory === cat.mainSlug;
               return (
-                <div class={`top-cat-item ${isMainActive ? 'is-expanded' : ''}`}>
+                <div class="top-cat-item">
                   <div class="top-cat-trigger">
                     <a
                       href={`/products?main_category=${cat.mainSlug}`}
-                      class={`top-cat-link ${isMainActive && !subCategory ? 'active' : ''}`}
+                      class={`top-cat-link ${isMainActive ? 'active' : ''}`}
                     >
                       {cat.title}
                     </a>
-                    {cat.items.length > 0 && (
-                      <button
-                        type="button"
-                        class="toggle-sub-btn"
-                        aria-label={`展開或收合${cat.title}小分類`}
-                      >
-                        <span class="arrow-icon">{isMainActive ? '−' : '+'}</span>
-                      </button>
-                    )}
                   </div>
                   {cat.items.length > 0 && (
                     <ul class="top-sub-list">
@@ -136,6 +129,27 @@ const sidebarCategories = [
     <div class="container main-content">
       <main class="product-listing">
         <div class="toolbar">
+          <div class="toolbar-left">
+            {activeCategoryObj && activeCategoryObj.items.length > 0 && (
+              <div class="sub-filter-bar" aria-label={`${activeCategoryObj.title}小分類`}>
+                <a
+                  href={`/products?main_category=${activeCategoryObj.mainSlug}`}
+                  class={`sub-filter-chip ${!subCategory ? 'active' : ''}`}
+                >
+                  全部{activeCategoryObj.title}
+                </a>
+                {activeCategoryObj.items.map(item => (
+                  <a
+                    href={`/products?main_category=${activeCategoryObj.mainSlug}&sub_category=${item.slug}`}
+                    class={`sub-filter-chip ${subCategory === item.slug ? 'active' : ''}`}
+                  >
+                    {item.name}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div class="toolbar-right">
             <div class="control-item">
               <label for="sort-select">商品排序</label>
@@ -305,35 +319,6 @@ const sidebarCategories = [
     ]
   };
 
-  // 按下展開/收合按鈕切換小分類選單，並同步更新 +/- 符號
-  document.querySelectorAll('.toggle-sub-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const itemEl = (e.currentTarget as HTMLElement).closest('.top-cat-item');
-      if (itemEl) {
-        const isExpanded = itemEl.classList.toggle('is-expanded');
-        const arrow = btn.querySelector('.arrow-icon');
-        if (arrow) {
-          arrow.textContent = isExpanded ? '−' : '+';
-        }
-      }
-    });
-  });
-
-  // 滑過大分類時同步更新 +/- 符號
-  document.querySelectorAll('.top-cat-item').forEach(itemEl => {
-    const arrow = itemEl.querySelector('.arrow-icon');
-    itemEl.addEventListener('mouseenter', () => {
-      if (arrow) arrow.textContent = '−';
-    });
-    itemEl.addEventListener('mouseleave', () => {
-      if (arrow) {
-        arrow.textContent = itemEl.classList.contains('is-expanded') ? '−' : '+';
-      }
-    });
-  });
-
   const mainCatSelect = document.getElementById('prod-main_category') as HTMLSelectElement;
   const subCatSelect = document.getElementById('prod-sub_category') as HTMLSelectElement;
   const labelAuthor = document.getElementById('label-author');
@@ -481,11 +466,11 @@ const sidebarCategories = [
     padding: 0 20px;
   }
 
-  /* 頂部導覽列 */
+  /* 頂部導覽列：字體放大、間隔增加 */
   .top-bar {
     background-color: #f8f8f8;
     border-bottom: 1px solid #eee;
-    padding: 10px 0;
+    padding: 15px 0;
     margin-bottom: 28px;
     position: relative;
     z-index: 20;
@@ -495,23 +480,23 @@ const sidebarCategories = [
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
+    gap: 24px;
     flex-wrap: wrap;
   }
 
   .top-bar-nav {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 32px;
     flex-wrap: wrap;
     flex: 1;
     min-width: 0;
   }
 
   .current-path-link {
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 600;
-    color: #555;
+    color: #444;
     text-decoration: none;
     white-space: nowrap;
   }
@@ -524,7 +509,7 @@ const sidebarCategories = [
   .top-category-nav {
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: 28px;
     flex-wrap: wrap;
   }
 
@@ -535,12 +520,11 @@ const sidebarCategories = [
   .top-cat-trigger {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
     padding: 4px 0;
   }
 
   .top-cat-link {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 500;
     color: #333;
     text-decoration: none;
@@ -553,29 +537,15 @@ const sidebarCategories = [
     font-weight: 600;
   }
 
-  .toggle-sub-btn {
-    background: none;
-    border: none;
-    font-size: 14px;
-    color: #888;
-    cursor: pointer;
-    padding: 0 2px;
-    line-height: 1;
-  }
-
-  .toggle-sub-btn:hover {
-    color: #c99e58;
-  }
-
-  /* 預設隱藏小分類，滑過或按下展開 */
+  /* 滑過大分類時展開小分類下拉選單 */
   .top-sub-list {
     list-style: none;
     margin: 0;
-    padding: 8px 12px;
+    padding: 10px 14px;
     position: absolute;
     top: 100%;
     left: 0;
-    min-width: 140px;
+    min-width: 150px;
     background: #fff;
     border: 1px solid #e6e6e6;
     border-radius: 6px;
@@ -584,13 +554,12 @@ const sidebarCategories = [
     z-index: 50;
   }
 
-  .top-cat-item:hover .top-sub-list,
-  .top-cat-item.is-expanded .top-sub-list {
+  .top-cat-item:hover .top-sub-list {
     display: block;
   }
 
   .top-sub-list li {
-    margin-bottom: 6px;
+    margin-bottom: 7px;
   }
 
   .top-sub-list li:last-child {
@@ -600,7 +569,7 @@ const sidebarCategories = [
   .top-sub-list a {
     color: #666;
     text-decoration: none;
-    font-size: 12px;
+    font-size: 13px;
     display: block;
     padding: 2px 0;
     white-space: nowrap;
@@ -616,7 +585,7 @@ const sidebarCategories = [
     background-color: #c99e58;
     color: white;
     border: none;
-    padding: 6px 14px;
+    padding: 7px 15px;
     font-size: 13px;
     cursor: pointer;
     border-radius: 2px;
@@ -630,7 +599,7 @@ const sidebarCategories = [
     display: block;
   }
 
-  /* 商品列表與四欄網格 */
+  /* 商品列表與排序列（小分類靠左、排序靠右） */
   .product-listing {
     width: 100%;
     min-width: 0;
@@ -638,9 +607,53 @@ const sidebarCategories = [
 
   .toolbar {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
     align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
     margin-bottom: 24px;
+  }
+
+  .toolbar-left {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sub-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .sub-filter-chip {
+    display: inline-block;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: #555;
+    background-color: #f5f5f5;
+    border-radius: 999px;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .sub-filter-chip:hover {
+    color: #c99e58;
+    background-color: #fdf8ef;
+  }
+
+  .sub-filter-chip.active {
+    color: #fff;
+    background-color: #c99e58;
+    font-weight: 500;
+  }
+
+  .toolbar-right {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
   }
 
   .control-item {
@@ -887,12 +900,24 @@ const sidebarCategories = [
       padding: 0 15px;
     }
 
+    .top-bar {
+      padding: 12px 0;
+    }
+
     .top-bar-nav {
-      gap: 12px;
+      gap: 16px;
+    }
+
+    .current-path-link {
+      font-size: 15px;
     }
 
     .top-category-nav {
-      gap: 10px 14px;
+      gap: 12px 18px;
+    }
+
+    .top-cat-link {
+      font-size: 14px;
     }
 
     .top-sub-list {
@@ -902,6 +927,17 @@ const sidebarCategories = [
       margin-top: 4px;
       padding: 6px 10px;
       background: #fff;
+    }
+
+    .toolbar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .toolbar-right {
+      margin-left: 0;
+      justify-content: flex-end;
     }
 
     .product-grid {
