@@ -5,7 +5,7 @@ const navItems = [
   { href: '/slowplace', icon: '🌿', label: '探索' },
   { href: '/chatroom', icon: '💬', label: '聊天' },
   { href: '/bookreview', icon: '📚', label: '書櫃' },
-  { href: '/profile', icon: '🏷️', label: '個人' },
+  { href: '/login', icon: '🏷️', label: '個人', isProfileTab: true },
   { href: '/readtogether', icon: '📖', label: '共讀' },
   { href: '/shallwehelp', icon: '🏠', label: '萬事屋' },
 ];
@@ -18,11 +18,14 @@ const navItems = [
     <div class="slowpace-footer-inner">
       {
         navItems.map((item) => {
-          const isActive = currentPath === item.href;
+          const isActive =
+            currentPath === item.href ||
+            (item.isProfileTab && (currentPath === '/login' || currentPath === '/profile'));
 
           return (
             <a
               href={item.href}
+              data-profile-link={item.isProfileTab ? 'true' : undefined}
               class:list={['slowpace-footer-link', { 'is-active': isActive }]}
             >
               <span class="slowpace-footer-icon">{item.icon}</span>
@@ -34,6 +37,36 @@ const navItems = [
     </div>
   </div>
 </footer>
+
+<script>
+  import { supabase } from '../lib/supabase';
+
+  async function syncFooterProfileLink() {
+    const profileLink = document.querySelector('a[data-profile-link="true"]');
+    if (!profileLink) return;
+
+    const guestId = localStorage.getItem('space_guest_id') || window.__TEMP_GUEST_ID;
+    const { data: { session } } = await supabase.auth.getSession();
+
+    // 只有「正式登入會員（且非訪客）」才連到 /profile，其餘（未登入或訪客）連到 /login
+    const isLoggedInMember = Boolean(session?.user) && !guestId;
+    const targetHref = isLoggedInMember ? '/profile' : '/login';
+
+    profileLink.setAttribute('href', targetHref);
+
+    const currentPath = window.location.pathname;
+    const shouldBeActive = currentPath === targetHref;
+    profileLink.classList.toggle('is-active', shouldBeActive);
+  }
+
+  syncFooterProfileLink();
+
+  window.addEventListener('USER_AUTH_READY', syncFooterProfileLink);
+  window.addEventListener('storage', syncFooterProfileLink);
+  supabase.auth.onAuthStateChange(() => {
+    syncFooterProfileLink();
+  });
+</script>
 
 <style>
   .slowpace-footer {
