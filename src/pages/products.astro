@@ -537,7 +537,7 @@ const activeCategoryObj = sidebarCategories.find(cat => cat.mainSlug === mainCat
     font-weight: 600;
   }
 
-  /* 滑過大分類時展開小分類下拉選單 */
+  /* 桌機滑過大分類時展開小分類下拉選單 */
   .top-sub-list {
     list-style: none;
     margin: 0;
@@ -796,13 +796,15 @@ const activeCategoryObj = sidebarCategories.find(cat => cat.mainSlug === mainCat
     padding: 40px;
   }
 
-  /* Modal */
+  /* Modal：上下左右保留空間，不貼邊全闊 */
   .modal-overlay {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
+    padding: 24px 16px;
+    box-sizing: border-box;
     background: rgba(0, 0, 0, 0.5);
     z-index: 1000;
     display: flex;
@@ -812,12 +814,13 @@ const activeCategoryObj = sidebarCategories.find(cat => cat.mainSlug === mainCat
 
   .modal-card {
     background: #fff;
-    width: 500px;
-    max-width: 90%;
-    padding: 30px;
-    border-radius: 4px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-    max-height: 90vh;
+    width: 100%;
+    max-width: 500px;
+    padding: 28px 24px;
+    box-sizing: border-box;
+    border-radius: 6px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+    max-height: calc(100vh - 48px);
     overflow-y: auto;
   }
 
@@ -853,6 +856,7 @@ const activeCategoryObj = sidebarCategories.find(cat => cat.mainSlug === mainCat
   .form-group textarea {
     width: 100%;
     padding: 8px 10px;
+    box-sizing: border-box;
     border: 1px solid #ddd;
     font-size: 13px;
     outline: none;
@@ -920,13 +924,10 @@ const activeCategoryObj = sidebarCategories.find(cat => cat.mainSlug === mainCat
       font-size: 14px;
     }
 
+    /* 手機版取消滑過顯示小分類 */
+    .top-cat-item:hover .top-sub-list,
     .top-sub-list {
-      position: static;
-      box-shadow: none;
-      border-radius: 4px;
-      margin-top: 4px;
-      padding: 6px 10px;
-      background: #fff;
+      display: none;
     }
 
     .toolbar {
@@ -952,6 +953,15 @@ const activeCategoryObj = sidebarCategories.find(cat => cat.mainSlug === mainCat
     .form-row {
       flex-direction: column;
       gap: 0;
+    }
+
+    .modal-overlay {
+      padding: 20px 16px;
+    }
+
+    .modal-card {
+      padding: 22px 18px;
+      max-height: calc(100vh - 40px);
     }
   }
 </style>
