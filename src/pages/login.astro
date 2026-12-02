@@ -5,11 +5,9 @@ import LoginModal from '../components/LoginModal.astro';
 ---
 
 <Layout title="會員登入 · 空間客舍">
-  <div class="login-page-container">
-    <div class="login-card-wrapper">
-      <LoginModal />
-    </div>
-  </div>
+  <section class="login-page-full">
+    <LoginModal />
+  </section>
 </Layout>
 
 <script>
@@ -35,45 +33,25 @@ import LoginModal from '../components/LoginModal.astro';
 </script>
 
 <style is:global>
-  /* 滿版垂直與水平置中容器 */
-  .login-page-container {
+  .login-page-full {
     width: 100%;
-    min-height: calc(100vh - 120px); /* 扣除 Header / Footer 約略高度 */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 32px 16px;
+    max-width: 100%;
+    min-height: calc(100vh - 110px);
+    margin: 0;
+    padding: 0;
+    background: #fdfbf7;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
   }
 
-  /* 登入卡片響應式包裝盒 */
-  .login-card-wrapper {
+  /* 確保內部 LoginModal 撐滿整個區塊，不被外層樣式限制寬度或加上卡片陰影 */
+  .login-page-full .login-modal-fullscreen {
+    flex: 1;
     width: 100%;
-    max-width: 480px;
-    margin: 0 auto;
-    transition: all 0.3s ease;
-  }
-
-  /* 抹除 LoginModal 在獨立頁面時重複的外框與多餘 Padding（讓邊框統一由 Layout 與 Modal 協調） */
-  .login-card-wrapper > div {
-    box-shadow: 0 12px 32px rgba(60, 56, 53, 0.08) !important;
-  }
-
-  /* 手機與平板適應性調整 */
-  @media (max-width: 600px) {
-    .login-page-container {
-      padding: 16px 10px;
-      min-height: calc(100vh - 140px);
-    }
-    
-    .login-card-wrapper {
-      max-width: 100%;
-    }
-
-    .login-card-wrapper > div {
-      padding: 24px 18px !important;
-      border-radius: 16px !important;
-      box-shadow: none !important; /* 手機端扁平化，體驗更乾淨 */
-    }
+    max-width: 100%;
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
   }
 </style>
