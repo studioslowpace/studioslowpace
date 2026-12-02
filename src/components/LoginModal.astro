@@ -242,15 +242,35 @@
   setupAvatarSelection('register-avatar-group', 'reg-avatar-label', '#f4efe6', '2px solid #3c3835', '#3c3835');
 
   // 會員登入
-  document.getElementById('login-submit-btn')?.addEventListener('click', async () => {
-    const email = document.getElementById('login-email')?.value.trim() || '';
-    const password = document.getElementById('login-password')?.value.trim() || '';
-    if (!email || !password) { alert('請完整填寫 Email 與密碼'); return; }
+document.getElementById('login-submit-btn')?.addEventListener('click', async () => {
+  const email = (document.getElementById('login-email') as HTMLInputElement | null)?.value.trim() || '';
+  const password = (document.getElementById('login-password') as HTMLInputElement | null)?.value.trim() || '';
+  if (!email || !password) {
+    alert('請完整填寫 Email 與密碼');
+    return;
+  }
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) { alert('登入失敗：' + error.message); } 
-    else { window.parent.postMessage({ type: 'LOGIN_SUCCESS' }, '*'); }
-  });
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    alert('登入失敗：' + error.message);
+    return;
+  }
+
+  const oldGuestId = localStorage.getItem('space_guest_id') || (window as any).__TEMP_GUEST_ID;
+  if (oldGuestId) {
+    await supabase.from('slowpace_members').delete().eq('user_id', oldGuestId);
+  }
+  localStorage.removeItem('space_guest_id');
+  localStorage.removeItem('space_guest_name');
+  localStorage.removeItem('space_guest_created_at');
+  delete (window as any).__TEMP_GUEST_ID;
+  delete (window as any).__TEMP_GUEST_NAME;
+
+  window.parent.postMessage({ type: 'LOGIN_SUCCESS' }, '*');
+  if (window.location.pathname === '/login') {
+    window.location.href = '/profile';
+  }
+});
 
   // 會員註冊（透過 options.data 傳遞資料，交由 Supabase Trigger 自動寫入雙表）
   document.getElementById('register-submit-btn')?.addEventListener('click', async () => {
