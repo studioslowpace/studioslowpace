@@ -1,20 +1,79 @@
 ---
 // src/pages/login.astro
-import Layout from '../layouts/BaseLayout.astro';
+import Layout from '../layouts/Layout.astro';
 import LoginModal from '../components/LoginModal.astro';
 ---
+
 <Layout title="會員登入 · 空間客舍">
-
-    <LoginModal />
-
+  <div class="login-page-container">
+    <div class="login-card-wrapper">
+      <LoginModal />
+    </div>
+  </div>
 </Layout>
+
 <script>
   import { supabase } from '../lib/supabase';
 
-  // 方法二：直接用 Supabase 狀態監聽（只要偵測到登入狀態成立就自動跳轉）
+  // 1. 頁面載入時主動檢查：若已是正式會員，自動跳轉 profile
+  async function checkAuthAndRedirect() {
+    const guestId = localStorage.getItem('space_guest_id') || (window as any).__TEMP_GUEST_ID;
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user && !guestId) {
+      window.location.href = '/profile';
+    }
+  }
+  checkAuthAndRedirect();
+
+  // 2. Supabase 狀態監聽（當用戶成功完成登入時自動跳轉）
   supabase.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_IN' && session) {
+    const guestId = localStorage.getItem('space_guest_id') || (window as any).__TEMP_GUEST_ID;
+    if (event === 'SIGNED_IN' && session && !guestId) {
       window.location.href = '/profile';
     }
   });
 </script>
+
+<style is:global>
+  /* 滿版垂直與水平置中容器 */
+  .login-page-container {
+    width: 100%;
+    min-height: calc(100vh - 120px); /* 扣除 Header / Footer 約略高度 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+    box-sizing: border-box;
+  }
+
+  /* 登入卡片響應式包裝盒 */
+  .login-card-wrapper {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    transition: all 0.3s ease;
+  }
+
+  /* 抹除 LoginModal 在獨立頁面時重複的外框與多餘 Padding（讓邊框統一由 Layout 與 Modal 協調） */
+  .login-card-wrapper > div {
+    box-shadow: 0 12px 32px rgba(60, 56, 53, 0.08) !important;
+  }
+
+  /* 手機與平板適應性調整 */
+  @media (max-width: 600px) {
+    .login-page-container {
+      padding: 16px 10px;
+      min-height: calc(100vh - 140px);
+    }
+    
+    .login-card-wrapper {
+      max-width: 100%;
+    }
+
+    .login-card-wrapper > div {
+      padding: 24px 18px !important;
+      border-radius: 16px !important;
+      box-shadow: none !important; /* 手機端扁平化，體驗更乾淨 */
+    }
+  }
+</style>

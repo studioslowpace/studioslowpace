@@ -46,7 +46,7 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
   </div>
 </header>
 
-<!-- 身分驗證 Modal -->
+<!-- 身分驗證 Modal (備用) -->
 <div id="rpg-modal" class="rpg-modal-overlay" style="display: none;">
   <div class="rpg-window embed-window" style="width: 100%; max-width: 420px; height: 520px; background: #fff; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--border-color, #e6dcc8); box-shadow: 0 16px 48px rgba(44, 36, 29, 0.15);">
     <div style="background: #0f172a; color: #38bdf8; padding: 12px 16px; font-size: 13px; font-weight: 500; display:flex; justify-content:space-between; align-items:center;">
@@ -148,7 +148,6 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
   let onlineUsersMap = {};
   let allUserRecords = [];
 
-  // 依據目前身分切換右側按鈕為「登入」或「登出」
   function syncAuthActionButton() {
     const authBtn = document.getElementById('logout-trigger-btn');
     if (!authBtn) return;
@@ -157,7 +156,7 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
       authBtn.textContent = '🔑 登入';
       authBtn.classList.remove('rpg-btn-logout');
       authBtn.classList.add('rpg-btn-login');
-      authBtn.title = '登入會員或註冊帳號';
+      authBtn.title = '前往會員登入與註冊頁面';
     } else {
       authBtn.textContent = '🚪 登出';
       authBtn.classList.remove('rpg-btn-login');
@@ -166,7 +165,6 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
     }
   }
 
-  // 自動建立並進入訪客模式（未登入且無既有訪客時呼叫）
   async function autoCreateGuestIdentity() {
     let guestName = '';
     let guestId = '';
@@ -217,16 +215,15 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
       localStorage.setItem('space_guest_id', guestId);
       localStorage.setItem('space_guest_name', guestName);
       localStorage.setItem('space_guest_created_at', now.toString());
-      window.__TEMP_GUEST_ID = guestId;
-      window.__TEMP_GUEST_NAME = guestName;
+      (window as any).__TEMP_GUEST_ID = guestId;
+      (window as any).__TEMP_GUEST_NAME = guestName;
       return { guestId, guestName };
     }
 
-    // 若寫入失敗，退回本地暫存訪客身分，避免卡死畫面
     const fallbackId = 'guest_' + Math.random().toString(36).substring(2, 11);
     const fallbackName = '訪客';
-    window.__TEMP_GUEST_ID = fallbackId;
-    window.__TEMP_GUEST_NAME = fallbackName;
+    (window as any).__TEMP_GUEST_ID = fallbackId;
+    (window as any).__TEMP_GUEST_NAME = fallbackName;
     return { guestId: fallbackId, guestName: fallbackName };
   }
 
@@ -236,9 +233,8 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
     const nameEl = document.getElementById('hud-name');
     const tierEl = document.getElementById('hud-tier-tag');
     const modal = document.getElementById('rpg-modal');
-    const colorPicker = document.getElementById('custom-color-picker');
+    const colorPicker = document.getElementById('custom-color-picker') as HTMLInputElement;
 
-    // 1. 調色盤即時變色功能
     const savedColor = localStorage.getItem('space_theme_color');
     if (savedColor && colorPicker) {
       colorPicker.value = savedColor;
@@ -246,20 +242,18 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
     }
 
     colorPicker?.addEventListener('input', (e) => {
-      const val = e.target.value;
+      const val = (e.target as HTMLInputElement).value;
       document.documentElement.style.setProperty('--bg-main', val);
       localStorage.setItem('space_theme_color', val);
     });
 
-    // 2. 從 localStorage 檢查訪客身分與 24 小時（86400000 ms）時效
     let guestId = localStorage.getItem('space_guest_id');
     let guestName = localStorage.getItem('space_guest_name');
     const guestCreatedAt = localStorage.getItem('space_guest_created_at');
 
-    const EXPIRE_TIME = 24 * 60 * 60 * 1000; // 24小時
+    const EXPIRE_TIME = 24 * 60 * 60 * 1000;
     const now = new Date().getTime();
 
-    // 🛡️ 檢查是否過期或資料殘缺
     if (guestId) {
       if (!guestCreatedAt || (now - parseInt(guestCreatedAt, 10) > EXPIRE_TIME)) {
         console.warn("⏰ [Header] 訪客身分已超過 24 小時，自動清除本地訪客資料");
@@ -273,9 +267,9 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
       }
     }
 
-    if (!guestId && window.__TEMP_GUEST_ID) {
-      guestId = window.__TEMP_GUEST_ID;
-      guestName = window.__TEMP_GUEST_NAME;
+    if (!guestId && (window as any).__TEMP_GUEST_ID) {
+      guestId = (window as any).__TEMP_GUEST_ID;
+      guestName = (window as any).__TEMP_GUEST_NAME;
     }
 
     if (guestId) {
@@ -296,7 +290,6 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
       return; 
     }
 
-    // 3. 檢查 Supabase 會員身分
     const { data: { session }, error: sessionError } = await supabase.auth.getSession();
     
     if (sessionError) {
@@ -325,7 +318,6 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
 
       initPresenceAndFetchData();
     } else {
-      // 未登入會員也無既有訪客：自動建立並進入訪客模式
       const created = await autoCreateGuestIdentity();
       currentUserId = created.guestId;
       currentUserName = created.guestName;
@@ -352,7 +344,7 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
       allUserRecords = data || [];
       const totalCount = count !== null ? count : allUserRecords.length;
       const totalEl = document.getElementById('total-users-count-home');
-      if (totalEl) totalEl.textContent = totalCount;
+      if (totalEl) totalEl.textContent = totalCount.toString();
     } catch (err) {
       console.error("載入成員失敗:", err);
     }
@@ -371,7 +363,7 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
         const onlineCount = Object.keys(state).length || 1;
 
         const onlineEl = document.getElementById('online-users-count-home');
-        if (onlineEl) onlineEl.textContent = onlineCount;
+        if (onlineEl) onlineEl.textContent = onlineCount.toString();
       })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
@@ -385,7 +377,7 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
     currentUserListMode = mode;
     const modalBox = document.getElementById('user-list-modal');
     const titleEl = document.getElementById('user-list-modal-title');
-    const searchEl = document.getElementById('user-search-input');
+    const searchEl = document.getElementById('user-search-input') as HTMLInputElement;
     if (titleEl) titleEl.textContent = mode === 'online' ? "🟢 在線鄰里人名單" : "📜 全部鄰里人名單";
     if (searchEl) searchEl.value = '';
     renderUserListModalContent('');
@@ -433,10 +425,11 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
     document.getElementById('online-count-trigger-home')?.addEventListener('click', () => openUserListModal('online'));
     document.getElementById('total-count-trigger-home')?.addEventListener('click', () => openUserListModal('total'));
     document.getElementById('user-list-close-btn')?.addEventListener('click', closeUserListModal);
-    document.getElementById('user-search-input')?.addEventListener('input', (e) => renderUserListModalContent(e.target.value.trim()));
+    document.getElementById('user-search-input')?.addEventListener('input', (e) => renderUserListModalContent((e.target as HTMLInputElement).value.trim()));
 
     document.getElementById('user-list-container')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('.header-dm-action-btn');
+      const target = e.target as HTMLElement;
+      const btn = target.closest('.header-dm-action-btn');
       if (btn) {
         const targetId = btn.getAttribute('data-target-id');
         const targetName = encodeURIComponent(btn.getAttribute('data-target-name') || '');
@@ -450,21 +443,20 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
       if (rpgModal) rpgModal.style.display = 'none';
     });
 
-    // 監聽來自 LoginModal 的訊息 (支援登入與註冊)
     window.addEventListener('message', async (event) => {
       if (event.data && (event.data.type === 'LOGIN_SUCCESS' || event.data.type === 'REGISTER_SUCCESS')) {
-        const oldGuestId = localStorage.getItem('space_guest_id') || window.__TEMP_GUEST_ID;
+        const oldGuestId = localStorage.getItem('space_guest_id') || (window as any).__TEMP_GUEST_ID;
         if (oldGuestId) {
           await supabase.from(TABLE_NAME).delete().eq('user_id', oldGuestId);
         }
         localStorage.removeItem('space_guest_id');
         localStorage.removeItem('space_guest_name');
         localStorage.removeItem('space_guest_created_at');
-        delete window.__TEMP_GUEST_ID;
-        delete window.__TEMP_GUEST_NAME;
+        delete (window as any).__TEMP_GUEST_ID;
+        delete (window as any).__TEMP_GUEST_NAME;
 
         if (rpgModal) rpgModal.style.display = 'none';
-        window.location.reload();
+        window.location.href = '/profile';
       }
     });
 
@@ -474,12 +466,12 @@ const { onlineCount = 1, totalCount = 0 } = Astro.props;
     const confirmLogoutBtn = document.getElementById('confirm-logout-btn');
 
     logoutTriggerBtn?.addEventListener('click', () => {
-      // 訪客身分時：開啟登入/註冊 Modal
+      // 訪客身分時：直接前往 /login
       if (isGuest) {
-        if (rpgModal) rpgModal.style.display = 'flex';
+        window.location.href = '/login';
         return;
       }
-      // 會員身分時：開啟登出確認彈窗
+      // 會員身分時：開啟離席登出確認彈窗
       if (logoutModal) logoutModal.style.display = 'flex';
     });
 
