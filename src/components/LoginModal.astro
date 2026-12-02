@@ -1,147 +1,380 @@
-<!-- LoginModal 元件（含 Trigger 註冊、聯絡資料、密碼顯示、造型高亮與忘記密碼介面） -->
-<div style="max-width: 440px; margin: 0 auto; padding: 32px; background: #fdfbf7; color: #3c3835; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: 1px solid #efece6;">
+<!-- LoginModal 元件（全屏無框架版：含 Trigger 註冊、聯絡資料、密碼顯示、造型高亮與忘記密碼介面） -->
+<div class="login-modal-fullscreen">
+  <div class="login-modal-inner">
+    <!-- 切換登入與註冊分頁 (忘記密碼時隱藏) -->
+    <div id="mode-tabs-container" class="mode-tabs">
+      <button type="button" id="tab-login-mode" class="auth-tab-btn is-active">會員登入</button>
+      <button type="button" id="tab-register-mode" class="auth-tab-btn">註冊帳號</button>
+    </div>
 
-  <!-- 頂部文青 Logo 與返回首頁 -->
-  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #efece6;">
-    <a href="/" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: #3c3835;">
-
-      <img src="/images/logo-small2.png" alt="Logo" class="banner-logo-img" style="width: 20px; height: 20px;" oncontextmenu="return false;" ondragstart="return false;">
-      <div style="display: flex; flex-direction: column;">
-        
-        <span style="font-size: 0.95rem; font-weight: 500; letter-spacing: 0.05em;">空間客舍</span>
-        <span style="font-size: 0.7rem; color: #8c8275; letter-spacing: 0.1em;">Slow Pace Studio</span>
+    <!-- 會員登入表單區塊 -->
+    <div id="login-form-container">
+      <div class="form-header">
+        <h2 class="form-title">歡迎回來，鄰里人</h2>
       </div>
-    </a>
-    <a href="/" target="_blank" rel="noopener noreferrer" style="font-size: 0.75rem; color: #8c8275; text-decoration: none; padding: 4px 10px; border: 1px solid #e5dfd5; border-radius: 6px; transition: all 0.2s; background: #f7f4ee;">
-      回到首頁
-    </a>
-  </div>
 
-  <!-- 切換登入與註冊分頁 (忘記密碼時隱藏) -->
-  <div id="mode-tabs-container" style="display: flex; gap: 8px; margin-bottom: 24px; background: #f4efe6; padding: 4px; border-radius: 10px;">
-    <button id="tab-login-mode" class="auth-tab-btn" style="flex:1; padding:10px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; cursor:pointer; font-weight:500; font-size:0.9rem; transition: all 0.2s;">會員登入</button>
-    <button id="tab-register-mode" class="auth-tab-btn" style="flex:1; padding:10px; background:transparent; color:#8c8275; border:none; border-radius:8px; cursor:pointer; font-size:0.9rem; transition: all 0.2s;">註冊帳號</button>
-  </div>
-
-  <!-- 會員登入表單區塊 -->
-  <div id="login-form-container">
-    <div style="margin-bottom: 20px;">
-      <h2 style="font-size: 1.25rem; font-weight: 600; color: #3c3835; margin: 0 0 4px 0;">歡迎回來，鄰里人</h2>
-    </div>
-
-    <div style="margin-bottom: 14px;">
-      <label style="display: block; font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">電子信箱 (Email)</label>
-      <input type="email" id="login-email" placeholder="your@email.com" style="width:100%; padding:12px 14px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; font-size: 0.9rem;" />
-    </div>
-
-    <div style="margin-bottom: 18px;">
-      <label style="display: block; font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">密碼</label>
-      <div style="position: relative;">
-        <input type="password" id="login-password" placeholder="••••••••" style="width:100%; padding:12px 40px 12px 14px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; font-size: 0.9rem;" />
-        <button type="button" id="toggle-login-pwd" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #8c8275; font-size: 0.9rem;">👁️</button>
+      <div class="field-group">
+        <label class="field-label">電子信箱 (Email)</label>
+        <input type="email" id="login-email" placeholder="your@email.com" class="field-input" />
       </div>
-    </div>
-    
-    <button id="login-submit-btn" style="width:100%; padding:13px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; font-weight:500; cursor:pointer; margin-bottom: 16px; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(60,56,53,0.15);">登入空間</button>
-    
-    <div style="text-align: center;">
-      <button id="forgot-password-link" style="background: none; border: none; color: #8c8275; cursor: pointer; font-size: 0.85rem; text-decoration: underline; padding: 0;">忘記密碼？</button>
-    </div>
-  </div>
 
-  <!-- 忘記密碼獨立介面 -->
-  <div id="forgot-form-container" style="display: none;">
-    <div style="margin-bottom: 20px;">
-      <h2 style="font-size: 1.25rem; font-weight: 600; color: #3c3835; margin: 0 0 4px 0;">重設您的密碼</h2>
-      <p style="font-size: 0.8rem; color: #8c8275; margin: 0; line-height: 1.5;">請輸入您註冊時使用的電子信箱，我們將發送重設密碼連結給您。</p>
-    </div>
-
-    <div style="margin-bottom: 18px;">
-      <label style="display: block; font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">電子信箱 (Email)</label>
-      <input type="email" id="forgot-email" placeholder="your@email.com" style="width:100%; padding:12px 14px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; font-size: 0.9rem;" />
-    </div>
-
-    <button id="forgot-submit-btn" style="width:100%; padding:13px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; font-weight:500; cursor:pointer; margin-bottom: 12px; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(60,56,53,0.15);">發送重設密碼信</button>
-    
-    <div style="text-align: center;">
-      <button id="back-to-login-btn" style="background: none; border: none; color: #8c8275; cursor: pointer; font-size: 0.85rem; text-decoration: underline; padding: 0;">← 返回登入</button>
-    </div>
-  </div>
-
-  <!-- 會員註冊表單區塊 -->
-  <div id="register-form-container" style="display: none;">
-    <div style="margin-bottom: 20px;">
-      <h2 style="font-size: 1.25rem; font-weight: 600; color: #3c3835; margin: 0 0 4px 0;">加入空間客舍</h2>
-    </div>
-
-    <div style="margin-bottom: 12px;">
-      <label style="display: block; font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">您的稱呼</label>
-      <input type="text" id="register-name" placeholder="例如：阿明" style="width:100%; padding:11px 14px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; font-size: 0.9rem;" />
-    </div>
-
-    <div style="margin-bottom: 12px;">
-      <label style="display: block; font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">電子信箱 (Email)</label>
-      <input type="email" id="register-email" placeholder="your@email.com" style="width:100%; padding:11px 14px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; font-size: 0.9rem;" />
-    </div>
-
-    <!-- 聯絡資料區塊：電話與 IG -->
-    <div style="display: flex; gap: 10px; margin-bottom: 4px;">
-      <div style="flex: 1;">
-        <label style="display: block; font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">聯絡電話</label>
-        <input type="text" id="register-phone" placeholder="phone no." style="width:100%; padding:11px 12px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; font-size: 0.85rem;" />
+      <div class="field-group field-group-lg">
+        <label class="field-label">密碼</label>
+        <div class="password-wrap">
+          <input type="password" id="login-password" placeholder="••••••••" class="field-input field-input-pwd" />
+          <button type="button" id="toggle-login-pwd" class="pwd-toggle-btn">👁️</button>
+        </div>
       </div>
-      <div style="flex: 1;">
-        <label style="display: block; font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">IG 帳號</label>
-        <input type="text" id="register-ig" placeholder="instagram_id" style="width:100%; padding:11px 12px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; font-size: 0.85rem;" />
-      </div>
-    </div>
-    <div style="font-size: 0.75rem; color: #8c8275; margin-bottom: 12px;">💡 兩者擇一填寫即可，若填寫一個，另一個將自動帶入相同內容。</div>
 
-    <div style="margin-bottom: 12px;">
-      <label style="display: block; font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">設定密碼 (至少 6 碼)</label>
-      <div style="position: relative;">
-        <input type="password" id="register-password" placeholder="••••••••" style="width:100%; padding:11px 40px 11px 14px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; font-size: 0.9rem;" />
-        <button type="button" id="toggle-reg-pwd" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #8c8275; font-size: 0.9rem;">👁️</button>
+      <button type="button" id="login-submit-btn" class="submit-btn submit-btn-primary">登入空間</button>
+
+      <div class="form-footer-link">
+        <button type="button" id="forgot-password-link" class="link-btn">忘記密碼？</button>
       </div>
     </div>
 
-    <div style="margin-bottom: 12px;">
-      <label style="display: block; font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">確認密碼</label>
-      <div style="position: relative;">
-        <input type="password" id="register-password-confirm" placeholder="••••••••" style="width:100%; padding:11px 40px 11px 14px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; font-size: 0.9rem;" />
-        <button type="button" id="toggle-reg-confirm-pwd" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #8c8275; font-size: 0.9rem;">👁️</button>
+    <!-- 忘記密碼獨立介面 -->
+    <div id="forgot-form-container" style="display: none;">
+      <div class="form-header">
+        <h2 class="form-title">重設您的密碼</h2>
+        <p class="form-desc">請輸入您註冊時使用的電子信箱，我們將發送重設密碼連結給您。</p>
+      </div>
+
+      <div class="field-group field-group-lg">
+        <label class="field-label">電子信箱 (Email)</label>
+        <input type="email" id="forgot-email" placeholder="your@email.com" class="field-input" />
+      </div>
+
+      <button type="button" id="forgot-submit-btn" class="submit-btn submit-btn-primary">發送重設密碼信</button>
+
+      <div class="form-footer-link form-footer-link-sm">
+        <button type="button" id="back-to-login-btn" class="link-btn">← 返回登入</button>
       </div>
     </div>
-    
-    <!-- 角色選擇 (role) -->
-    <div style="margin-bottom: 12px;">
-      <label style="display: block; font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">身分角色</label>
-      <select id="register-role" style="width:100%; padding:11px 14px; background:#ffffff; color:#3c3835; border:1px solid #e5dfd5; border-radius:8px; box-sizing:border-box; outline:none; cursor:pointer; font-size: 0.9rem;">
-        <option value="漫步者">漫步者</option>
-        <option value="探索者">探索者</option>
-        <option value="實踐者">實踐者</option>
-        <option value="觀察者">觀察者</option>
-      </select>
-    </div>
 
-    <!-- 分身造型選擇 -->
-    <div style="font-size: 0.8rem; color: #6e655b; margin-bottom: 6px;">選擇分身造型：</div>
-    <div style="display: flex; gap: 12px; margin-bottom: 18px;" id="register-avatar-group">
-      <label class="avatar-label reg-avatar-label" style="flex:1; background:#f4efe6; border:2px solid #3c3835; padding:10px; text-align:center; border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition: all 0.2s;">
-        <input type="radio" name="register-avatar" value="/assets/player1.png" checked style="display:none;" />
-        <img src="/assets/player1.png" alt="P1" style="width:24px; height:24px;" />
-        <span style="font-size:0.8rem; color:#3c3835; font-weight: 500;">分身一號</span>
-      </label>
-      <label class="avatar-label reg-avatar-label" style="flex:1; background:#ffffff; border:1px solid #e5dfd5; padding:10px; text-align:center; border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition: all 0.2s;">
-        <input type="radio" name="register-avatar" value="/assets/player2.png" style="display:none;" />
-        <img src="/assets/player2.png" alt="P2" style="width:24px; height:24px;" />
-        <span style="font-size:0.8rem; color:#8c8275;">分身二號</span>
-      </label>
+    <!-- 會員註冊表單區塊 -->
+    <div id="register-form-container" style="display: none;">
+      <div class="form-header">
+        <h2 class="form-title">加入空間客舍</h2>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">您的稱呼</label>
+        <input type="text" id="register-name" placeholder="例如：阿明" class="field-input field-input-sm" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">電子信箱 (Email)</label>
+        <input type="email" id="register-email" placeholder="your@email.com" class="field-input field-input-sm" />
+      </div>
+
+      <!-- 聯絡資料區塊：電話與 IG -->
+      <div class="contact-row">
+        <div class="contact-col">
+          <label class="field-label">聯絡電話</label>
+          <input type="text" id="register-phone" placeholder="phone no." class="field-input field-input-contact" />
+        </div>
+        <div class="contact-col">
+          <label class="field-label">IG 帳號</label>
+          <input type="text" id="register-ig" placeholder="instagram_id" class="field-input field-input-contact" />
+        </div>
+      </div>
+      <div class="contact-hint">💡 兩者擇一填寫即可，若填寫一個，另一個將自動帶入相同內容。</div>
+
+      <div class="field-group">
+        <label class="field-label">設定密碼 (至少 6 碼)</label>
+        <div class="password-wrap">
+          <input type="password" id="register-password" placeholder="••••••••" class="field-input field-input-sm field-input-pwd" />
+          <button type="button" id="toggle-reg-pwd" class="pwd-toggle-btn">👁️</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">確認密碼</label>
+        <div class="password-wrap">
+          <input type="password" id="register-password-confirm" placeholder="••••••••" class="field-input field-input-sm field-input-pwd" />
+          <button type="button" id="toggle-reg-confirm-pwd" class="pwd-toggle-btn">👁️</button>
+        </div>
+      </div>
+
+      <!-- 角色選擇 (role) -->
+      <div class="field-group">
+        <label class="field-label">身分角色</label>
+        <select id="register-role" class="field-input field-input-sm role-select">
+          <option value="漫步者">漫步者</option>
+          <option value="探索者">探索者</option>
+          <option value="實踐者">實踐者</option>
+          <option value="觀察者">觀察者</option>
+        </select>
+      </div>
+
+      <!-- 分身造型選擇 -->
+      <div class="field-label">選擇分身造型：</div>
+      <div class="avatar-group" id="register-avatar-group">
+        <label class="avatar-label reg-avatar-label is-selected">
+          <input type="radio" name="register-avatar" value="/assets/player1.png" checked style="display:none;" />
+          <img src="/assets/player1.png" alt="P1" class="avatar-img" />
+          <span class="avatar-text is-selected">分身一號</span>
+        </label>
+        <label class="avatar-label reg-avatar-label">
+          <input type="radio" name="register-avatar" value="/assets/player2.png" style="display:none;" />
+          <img src="/assets/player2.png" alt="P2" class="avatar-img" />
+          <span class="avatar-text">分身二號</span>
+        </label>
+      </div>
+
+      <div id="register-feedback" class="feedback-box" style="display: none;"></div>
+
+      <button type="button" id="register-submit-btn" class="submit-btn submit-btn-primary submit-btn-no-margin">註冊並建立身分</button>
     </div>
-    
-    <button id="register-submit-btn" style="width:100%; padding:13px; background:#3c3835; color:#fdfbf7; border:none; border-radius:8px; font-weight:500; cursor:pointer; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(60,56,53,0.15);">註冊並建立身分</button>
   </div>
 </div>
+
+<style>
+  .login-modal-fullscreen {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 28px 20px;
+    background: #fdfbf7;
+    color: #3c3835;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .login-modal-inner {
+    width: 100%;
+    max-width: 540px;
+    box-sizing: border-box;
+  }
+
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    background: #f4efe6;
+    padding: 4px;
+    border-radius: 10px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .auth-tab-btn {
+    flex: 1;
+    padding: 10px;
+    background: transparent;
+    color: #8c8275;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+
+  .auth-tab-btn.is-active {
+    background: #3c3835;
+    color: #fdfbf7;
+    font-weight: 500;
+  }
+
+  .form-header {
+    margin-bottom: 20px;
+  }
+
+  .form-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #3c3835;
+    margin: 0 0 4px 0;
+  }
+
+  .form-desc {
+    font-size: 0.8rem;
+    color: #8c8275;
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .field-group {
+    margin-bottom: 14px;
+  }
+
+  .field-group-lg {
+    margin-bottom: 18px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 0.8rem;
+    color: #6e655b;
+    margin-bottom: 6px;
+  }
+
+  .field-input {
+    width: 100%;
+    padding: 12px 14px;
+    background: #ffffff;
+    color: #3c3835;
+    border: 1px solid #e5dfd5;
+    border-radius: 8px;
+    box-sizing: border-box;
+    outline: none;
+    font-size: 0.9rem;
+  }
+
+  .field-input-sm {
+    padding: 11px 14px;
+  }
+
+  .field-input-contact {
+    padding: 11px 12px;
+    font-size: 0.85rem;
+  }
+
+  .field-input-pwd {
+    padding-right: 40px;
+  }
+
+  .role-select {
+    cursor: pointer;
+  }
+
+  .password-wrap {
+    position: relative;
+  }
+
+  .pwd-toggle-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #8c8275;
+    font-size: 0.9rem;
+  }
+
+  .contact-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .contact-col {
+    flex: 1;
+  }
+
+  .contact-hint {
+    font-size: 0.75rem;
+    color: #8c8275;
+    margin-bottom: 12px;
+  }
+
+  .avatar-group {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .avatar-label {
+    flex: 1;
+    background: #ffffff;
+    border: 1px solid #e5dfd5;
+    padding: 10px;
+    text-align: center;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+
+  .avatar-label.is-selected {
+    background: #f4efe6;
+    border: 2px solid #3c3835;
+  }
+
+  .avatar-img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .avatar-text {
+    font-size: 0.8rem;
+    color: #8c8275;
+    font-weight: 400;
+  }
+
+  .avatar-text.is-selected {
+    color: #3c3835;
+    font-weight: 500;
+  }
+
+  .feedback-box {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-bottom: 16px;
+    font-size: 0.95rem;
+  }
+
+  .submit-btn-primary {
+    background: #3c3835;
+    color: #fdfbf7;
+    box-shadow: 0 4px 12px rgba(60, 56, 53, 0.15);
+  }
+
+  .submit-btn-no-margin {
+    margin-bottom: 0;
+  }
+
+  .form-footer-link {
+    text-align: center;
+  }
+
+  .form-footer-link-sm {
+    margin-top: 12px;
+  }
+
+  .link-btn {
+    background: none;
+    border: none;
+    color: #8c8275;
+    cursor: pointer;
+    font-size: 0.85rem;
+    text-decoration: underline;
+    padding: 0;
+  }
+
+  @media (max-width: 600px) {
+    .login-modal-fullscreen {
+      padding: 18px 14px;
+    }
+
+    .contact-row {
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+  }
+</style>
 
 <script>
   import { supabase } from '../lib/supabase';
@@ -153,36 +386,59 @@
   const loginFormContainer = document.getElementById('login-form-container');
   const registerFormContainer = document.getElementById('register-form-container');
   const forgotFormContainer = document.getElementById('forgot-form-container');
+  const registerFeedback = document.getElementById('register-feedback');
 
-  // 切換樣式 Helper
+  function showRegisterFeedback(message, isError = true) {
+    if (!registerFeedback) {
+      alert(message);
+      return;
+    }
+    registerFeedback.textContent = message;
+    registerFeedback.style.display = 'block';
+    registerFeedback.style.background = isError ? '#fef2f2' : '#f0fdf4';
+    registerFeedback.style.color = isError ? '#b91c1c' : '#15803d';
+    registerFeedback.style.border = isError ? '1px solid #fecaca' : '1px solid #bbf7d0';
+  }
+
+  function clearRegisterFeedback() {
+    if (registerFeedback) {
+      registerFeedback.style.display = 'none';
+      registerFeedback.textContent = '';
+    }
+  }
+
+  // 切換分頁樣式
   function updateTabs(activeTab) {
-    [tabLoginMode, tabRegisterMode].forEach(tab => {
+    [tabLoginMode, tabRegisterMode].forEach((tab) => {
       if (!tab) return;
-      if (tab === activeTab) {
-        tab.style.background = '#3c3835';
-        tab.style.color = '#fdfbf7';
-      } else {
-        tab.style.background = 'transparent';
-        tab.style.color = '#8c8275';
-      }
+      tab.classList.toggle('is-active', tab === activeTab);
     });
   }
 
-  tabLoginMode?.addEventListener('click', () => {
+  function switchToLoginTab() {
     updateTabs(tabLoginMode);
     if (modeTabsContainer) modeTabsContainer.style.display = 'flex';
     if (loginFormContainer) loginFormContainer.style.display = 'block';
     if (registerFormContainer) registerFormContainer.style.display = 'none';
     if (forgotFormContainer) forgotFormContainer.style.display = 'none';
-  });
+  }
 
-  tabRegisterMode?.addEventListener('click', () => {
+  function switchToRegisterTab() {
+    clearRegisterFeedback();
     updateTabs(tabRegisterMode);
     if (modeTabsContainer) modeTabsContainer.style.display = 'flex';
     if (registerFormContainer) registerFormContainer.style.display = 'block';
     if (loginFormContainer) loginFormContainer.style.display = 'none';
     if (forgotFormContainer) forgotFormContainer.style.display = 'none';
-  });
+  }
+
+  tabLoginMode?.addEventListener('click', switchToLoginTab);
+  tabRegisterMode?.addEventListener('click', switchToRegisterTab);
+
+  // 若網址帶有 ?mode=register，自動切到註冊分頁
+  if (new URLSearchParams(window.location.search).get('mode') === 'register') {
+    switchToRegisterTab();
+  }
 
   // 忘記密碼介面切換
   document.getElementById('forgot-password-link')?.addEventListener('click', () => {
@@ -192,16 +448,11 @@
     if (forgotFormContainer) forgotFormContainer.style.display = 'block';
   });
 
-  document.getElementById('back-to-login-btn')?.addEventListener('click', () => {
-    if (modeTabsContainer) modeTabsContainer.style.display = 'flex';
-    updateTabs(tabLoginMode);
-    if (loginFormContainer) loginFormContainer.style.display = 'block';
-    if (forgotFormContainer) forgotFormContainer.style.display = 'none';
-  });
+  document.getElementById('back-to-login-btn')?.addEventListener('click', switchToLoginTab);
 
   // 密碼顯示/隱藏切換功能
   function setupPasswordToggle(inputId, toggleBtnId) {
-    const input = document.getElementById(inputId);
+    const input = document.getElementById(inputId) as HTMLInputElement | null;
     const btn = document.getElementById(toggleBtnId);
     btn?.addEventListener('click', () => {
       if (!input || !btn) return;
@@ -219,115 +470,143 @@
   setupPasswordToggle('register-password-confirm', 'toggle-reg-confirm-pwd');
 
   // 分身造型點擊高亮選取效果
-  function setupAvatarSelection(groupId, labelClass, activeBg, activeBorder, activeText) {
+  function setupAvatarSelection(groupId, labelClass) {
     const group = document.getElementById(groupId);
     const labels = group?.querySelectorAll('.' + labelClass);
-    labels?.forEach(label => {
+    labels?.forEach((label) => {
       label.addEventListener('click', () => {
-        labels.forEach(l => {
-          l.style.background = '#ffffff';
-          l.style.border = '1px solid #e5dfd5';
-          const span = l.querySelector('span');
-          if(span) { span.style.color = '#8c8275'; span.style.fontWeight = '400'; }
+        labels.forEach((l) => {
+          l.classList.remove('is-selected');
+          const span = l.querySelector('.avatar-text');
+          span?.classList.remove('is-selected');
         });
-        label.style.background = activeBg;
-        label.style.border = activeBorder;
-        const activeSpan = label.querySelector('span');
-        if(activeSpan) { activeSpan.style.color = activeText; activeSpan.style.fontWeight = '500'; }
-        const radio = label.querySelector('input[type="radio"]');
-        if(radio) radio.checked = true;
+        label.classList.add('is-selected');
+        const activeSpan = label.querySelector('.avatar-text');
+        activeSpan?.classList.add('is-selected');
+        const radio = label.querySelector('input[type="radio"]') as HTMLInputElement | null;
+        if (radio) radio.checked = true;
       });
     });
   }
-  setupAvatarSelection('register-avatar-group', 'reg-avatar-label', '#f4efe6', '2px solid #3c3835', '#3c3835');
+  setupAvatarSelection('register-avatar-group', 'reg-avatar-label');
 
   // 會員登入
-document.getElementById('login-submit-btn')?.addEventListener('click', async () => {
-  const email = (document.getElementById('login-email') as HTMLInputElement | null)?.value.trim() || '';
-  const password = (document.getElementById('login-password') as HTMLInputElement | null)?.value.trim() || '';
-  if (!email || !password) {
-    alert('請完整填寫 Email 與密碼');
-    return;
-  }
+  document.getElementById('login-submit-btn')?.addEventListener('click', async () => {
+    const email = (document.getElementById('login-email') as HTMLInputElement | null)?.value.trim() || '';
+    const password = (document.getElementById('login-password') as HTMLInputElement | null)?.value.trim() || '';
+    if (!email || !password) {
+      alert('請完整填寫 Email 與密碼');
+      return;
+    }
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) {
-    alert('登入失敗：' + error.message);
-    return;
-  }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      alert('登入失敗：' + error.message);
+      return;
+    }
 
-  const oldGuestId = localStorage.getItem('space_guest_id') || (window as any).__TEMP_GUEST_ID;
-  if (oldGuestId) {
-    await supabase.from('slowpace_members').delete().eq('user_id', oldGuestId);
-  }
-  localStorage.removeItem('space_guest_id');
-  localStorage.removeItem('space_guest_name');
-  localStorage.removeItem('space_guest_created_at');
-  delete (window as any).__TEMP_GUEST_ID;
-  delete (window as any).__TEMP_GUEST_NAME;
+    const oldGuestId = localStorage.getItem('space_guest_id') || (window as any).__TEMP_GUEST_ID;
+    if (oldGuestId) {
+      await supabase.from('slowpace_members').delete().eq('user_id', oldGuestId);
+    }
+    localStorage.removeItem('space_guest_id');
+    localStorage.removeItem('space_guest_name');
+    localStorage.removeItem('space_guest_created_at');
+    delete (window as any).__TEMP_GUEST_ID;
+    delete (window as any).__TEMP_GUEST_NAME;
 
-  window.parent.postMessage({ type: 'LOGIN_SUCCESS' }, '*');
-  if (window.location.pathname === '/login') {
-    window.location.href = '/profile';
-  }
-});
+    window.parent.postMessage({ type: 'LOGIN_SUCCESS' }, '*');
+    if (window.location.pathname === '/login') {
+      window.location.href = '/profile';
+    }
+  });
 
   // 會員註冊（透過 options.data 傳遞資料，交由 Supabase Trigger 自動寫入雙表）
-  document.getElementById('register-submit-btn')?.addEventListener('click', async () => {
-    const name = document.getElementById('register-name')?.value.trim() || '';
-    const email = document.getElementById('register-email')?.value.trim() || '';
-    let phone = document.getElementById('register-phone')?.value.trim() || '';
-    let ig = document.getElementById('register-ig')?.value.trim() || '';
-    const password = document.getElementById('register-password')?.value.trim() || '';
-    const passwordConfirm = document.getElementById('register-password-confirm')?.value.trim() || '';
-    const role = document.getElementById('register-role')?.value || '漫步者';
-    const selectedAvatar = document.querySelector('input[name="register-avatar"]:checked');
+  const registerSubmitBtn = document.getElementById('register-submit-btn') as HTMLButtonElement | null;
+  registerSubmitBtn?.addEventListener('click', async () => {
+    clearRegisterFeedback();
+
+    const name = (document.getElementById('register-name') as HTMLInputElement | null)?.value.trim() || '';
+    const email = (document.getElementById('register-email') as HTMLInputElement | null)?.value.trim() || '';
+    let phone = (document.getElementById('register-phone') as HTMLInputElement | null)?.value.trim() || '';
+    let ig = (document.getElementById('register-ig') as HTMLInputElement | null)?.value.trim() || '';
+    const password = (document.getElementById('register-password') as HTMLInputElement | null)?.value.trim() || '';
+    const passwordConfirm = (document.getElementById('register-password-confirm') as HTMLInputElement | null)?.value.trim() || '';
+    const role = (document.getElementById('register-role') as HTMLSelectElement | null)?.value || '漫步者';
+    const selectedAvatar = document.querySelector('input[name="register-avatar"]:checked') as HTMLInputElement | null;
     const avatarVal = selectedAvatar ? selectedAvatar.value : '/assets/player1.png';
 
-    if (!name || !email || (!phone && !ig) || !password || !passwordConfirm) { 
-      alert('請完整填寫必填欄位（聯絡電話與 IG 帳號至少需填寫其中一項）'); 
-      return; 
+    if (!name || !email || (!phone && !ig) || !password || !passwordConfirm) {
+      showRegisterFeedback('請完整填寫必填欄位（聯絡電話與 IG 帳號至少需填寫其中一項）。', true);
+      return;
     }
 
-    if (phone && !ig) { ig = phone; }
-    else if (!phone && ig) { phone = ig; }
+    if (phone && !ig) {
+      ig = phone;
+    } else if (!phone && ig) {
+      phone = ig;
+    }
 
-    if (password !== passwordConfirm) { alert('兩次輸入的密碼不相符'); return; }
-    if (password.length < 6) { alert('密碼長度至少需要 6 個字元'); return; }
+    if (password !== passwordConfirm) {
+      showRegisterFeedback('兩次輸入的密碼不相符。', true);
+      return;
+    }
+    if (password.length < 6) {
+      showRegisterFeedback('密碼長度至少需要 6 個字元。', true);
+      return;
+    }
 
-    const { data: authData, error: authError } = await supabase.auth.signUp({ 
-      email, 
-      password,
-      options: {
-        data: {
-          name: name,
-          role: role,
-          avatar: avatarVal,
-          phone: phone,
-          ig: ig
-        }
+    const originalText = registerSubmitBtn.textContent || '註冊並建立身分';
+    registerSubmitBtn.disabled = true;
+    registerSubmitBtn.textContent = '註冊處理中...';
+
+    try {
+      const { error: authError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            name,
+            role,
+            avatar: avatarVal,
+            phone,
+            ig,
+          },
+        },
+      });
+
+      if (authError) {
+        console.error('❌ [註冊失敗]:', authError);
+        showRegisterFeedback('註冊失敗：' + authError.message, true);
+        return;
       }
-    });
 
-    if (authError) { 
-      alert('註冊失敗：' + authError.message); 
-      return; 
+      showRegisterFeedback('註冊成功！驗證信已寄出，請至您的信箱收取驗證信完成開通。', false);
+      alert('註冊成功！驗證信已寄出，請至您的信箱收取驗證信完成開通。');
+      window.parent.postMessage({ type: 'REGISTER_SUCCESS' }, '*');
+    } catch (err: any) {
+      console.error('❌ [註冊發生例外]:', err);
+      showRegisterFeedback('註冊發生錯誤：' + (err?.message || '請稍後再試'), true);
+    } finally {
+      registerSubmitBtn.disabled = false;
+      registerSubmitBtn.textContent = originalText;
     }
-
-    alert('註冊成功！驗證信已寄出，請至您的信箱收取驗證信完成開通。');
-    window.parent.postMessage({ type: 'REGISTER_SUCCESS' }, '*');
   });
 
   // 發送重設密碼信
   document.getElementById('forgot-submit-btn')?.addEventListener('click', async () => {
-    const email = document.getElementById('forgot-email')?.value.trim() || '';
-    if (!email) { alert('請輸入您的電子信箱 (Email)'); return; }
+    const email = (document.getElementById('forgot-email') as HTMLInputElement | null)?.value.trim() || '';
+    if (!email) {
+      alert('請輸入您的電子信箱 (Email)');
+      return;
+    }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/profile`,
     });
-    if (error) { alert('發送重設密碼信失敗：' + error.message); } 
-    else { 
-      alert('重設密碼信已發送！請檢查您的信箱。'); 
+    if (error) {
+      alert('發送重設密碼信失敗：' + error.message);
+    } else {
+      alert('重設密碼信已發送！請檢查您的信箱。');
       document.getElementById('back-to-login-btn')?.click();
     }
   });
