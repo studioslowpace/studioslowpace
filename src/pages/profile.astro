@@ -1,4 +1,3 @@
----
 import Layout from '../layouts/Layout.astro';
 ---
 
@@ -95,12 +94,12 @@ import Layout from '../layouts/Layout.astro';
       <!-- ================= 右側欄（手機下方）：走勢圖表、編輯資料與修改密碼視窗 ================= -->
       <section id="right-panels-anchor" class="profile-right-col">
 
-        <!-- 閱讀走勢圖視窗（支援月份切換與按年顯示，Y軸每格30分鐘上限12小時，X軸底部左右滑動） -->
+        <!-- 閱讀走勢圖視窗 -->
         <div id="chart-section" class="card chart-card">
           <div class="chart-header">
             <div>
               <h2 class="card-title" id="chart-period-title">2026年 11月 閱讀走勢</h2>
-              <p class="card-desc">Y 軸每格 30 分鐘（上限 12 小時），水平與垂直虛線輔助對照。</p>
+              <p class="card-desc">Y 軸以「分」為單位顯示（每格 30 分鐘），水平與垂直虛線輔助對照。</p>
             </div>
 
             <div class="chart-controls-bar">
@@ -124,7 +123,7 @@ import Layout from '../layouts/Layout.astro';
             <span id="display-period-total" class="period-total-tag">期間總計：0分</span>
           </div>
 
-          <!-- 帶淺色外框線的平面直條圖容器 -->
+          <!-- 淺色外框線圖表框 -->
           <div class="chart-frame-wrapper">
             <div class="cartesian-row">
               <div id="y-axis-container" class="y-axis-column" aria-hidden="true"></div>
@@ -138,13 +137,11 @@ import Layout from '../layouts/Layout.astro';
               </div>
             </div>
 
-            <!-- X 軸放在底部，附左右按鍵可捲動查看不夠位顯示的日子 -->
+            <!-- X 軸放在底部（帶滾動條） -->
             <div class="x-axis-bottom-bar">
-              <button type="button" id="btn-x-scroll-left" class="x-scroll-btn" title="向左查看更早日子" aria-label="向左捲動">◀</button>
               <div id="x-axis-scroll-track" class="x-axis-scroll-track">
                 <div id="x-axis-ticks-row" class="x-axis-ticks-row"></div>
               </div>
-              <button type="button" id="btn-x-scroll-right" class="x-scroll-btn" title="向右查看較晚日子" aria-label="向右捲動">▶</button>
             </div>
           </div>
         </div>
@@ -707,14 +704,11 @@ import Layout from '../layouts/Layout.astro';
       height: 220px;
       overflow-x: auto;
       overflow-y: hidden;
-      scrollbar-width: none;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-active) transparent;
       border-left: 1px solid var(--border-color);
       border-bottom: 1px solid var(--border-active);
       position: relative;
-    }
-
-    .chart-scroll-viewport::-webkit-scrollbar {
-      display: none;
     }
 
     .chart-plot-inner {
@@ -801,11 +795,11 @@ import Layout from '../layouts/Layout.astro';
       background: var(--accent-warm);
     }
 
-    /* X 軸放在底部，附左右按鍵滑動不夠位顯示的日子 */
+    /* X 軸放在底部，精確對齊上方圖表內直條格仔 */
     .x-axis-bottom-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 0;
       margin-top: 8px;
       padding-left: 58px;
     }
@@ -820,27 +814,6 @@ import Layout from '../layouts/Layout.astro';
       }
     }
 
-    .x-scroll-btn {
-      width: 26px;
-      height: 26px;
-      border-radius: 8px;
-      border: 1px solid var(--border-color);
-      background: var(--bg-card);
-      color: var(--text-main);
-      font-size: 0.72rem;
-      cursor: pointer;
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.18s ease;
-    }
-
-    .x-scroll-btn:hover {
-      background: var(--bg-subtle);
-      border-color: var(--border-active);
-    }
-
     .x-axis-scroll-track {
       flex: 1;
       overflow-x: auto;
@@ -852,6 +825,7 @@ import Layout from '../layouts/Layout.astro';
       display: flex;
       align-items: center;
       gap: 0;
+      width: 100%;
     }
 
     .x-day-cell {
@@ -1061,7 +1035,7 @@ import Layout from '../layouts/Layout.astro';
         }));
     }
 
-    // 渲染直條圖（支援按月切換月份、按年顯示 12 個月；Y 軸每格 30 分鐘，最高 12 小時）
+    // 渲染直條圖（Y軸純以「分」為單位，每格30分鐘，根據當前最高閱讀時間自動動態增長刻度）
     function renderTrendChart(logs: { date: string; seconds: number }[]) {
       const titleEl = document.getElementById('chart-period-title');
       const periodLabelEl = document.getElementById('period-label');
@@ -1139,23 +1113,22 @@ import Layout from '../layouts/Layout.astro';
       const totalSec = buckets.reduce((acc, b) => acc + b.seconds, 0);
       periodTotalEl.textContent = `期間總計：${formatReadingDuration(totalSec)}`;
 
-      // Y 軸每格 30 分鐘（1800 秒），最多顯示 12 小時（43200 秒 = 24 格）
+      // Y 軸每格 30 分鐘（1800 秒），僅以「分」為單位顯示，並且隨數據動態增長格數
       const maxValSec = Math.max(...buckets.map(b => b.seconds), 0);
-      let stepsCount = Math.max(2, Math.ceil(maxValSec / 1800));
-      if (stepsCount > 24) stepsCount = 24;
+      let stepsCount = Math.max(2, Math.ceil(maxValSec / 1800)); // 至少 2 格 (60分)
       const yMaxSec = stepsCount * 1800;
 
       let yHtml = '';
       let hGridHtml = '';
       for (let i = stepsCount; i >= 0; i--) {
-        const stepSec = i * 1800;
-        yHtml += `<span>${stepSec === 0 ? '0分' : formatReadingDuration(stepSec)}</span>`;
+        const stepMinutes = i * 30; // 純分顯示 (0分, 30分, 60分, 90分...)
+        yHtml += `<span>${stepMinutes}分</span>`;
         hGridHtml += `<div class="h-grid-line ${i === 0 ? 'h-grid-line--zero' : ''}"></div>`;
       }
       yAxisEl.innerHTML = yHtml;
       hGridEl.innerHTML = hGridHtml;
 
-      // 當月天數多時設定最小寬度，方便 X 軸左右滑動查看
+      // 當月天數多時設定最小寬數，以維護足夠條形間距並允許滾動
       const minPlotWidth = chartGranularity === 'month' ? buckets.length * 26 : 520;
       plotInnerEl.style.minWidth = `${minPlotWidth}px`;
       xTicksRowEl.style.minWidth = `${minPlotWidth}px`;
@@ -1207,8 +1180,6 @@ import Layout from '../layouts/Layout.astro';
     function syncHorizontalScroll() {
       const chartViewport = document.getElementById('chart-scroll-viewport');
       const xTrack = document.getElementById('x-axis-scroll-track');
-      const btnLeft = document.getElementById('btn-x-scroll-left');
-      const btnRight = document.getElementById('btn-x-scroll-right');
 
       if (!chartViewport || !xTrack) return;
 
@@ -1225,14 +1196,6 @@ import Layout from '../layouts/Layout.astro';
         locking = true;
         chartViewport.scrollLeft = xTrack.scrollLeft;
         locking = false;
-      });
-
-      btnLeft?.addEventListener('click', () => {
-        chartViewport.scrollBy({ left: -140, behavior: 'smooth' });
-      });
-
-      btnRight?.addEventListener('click', () => {
-        chartViewport.scrollBy({ left: 140, behavior: 'smooth' });
       });
     }
 
