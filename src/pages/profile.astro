@@ -98,14 +98,14 @@ import Layout from '../layouts/Layout.astro';
         <!-- 閱讀走勢圖視窗 -->
         <div id="chart-section" class="card chart-card">
           <div class="chart-header">
-            <div>
-              <h2 class="card-title" id="chart-period-title">2026年 11月 閱讀走勢</h2>
+            <div class="chart-title-block">
+              <h2 class="card-title" id="chart-period-title">2026年 12月 閱讀走勢</h2>
               <p class="card-desc">Y 軸以「分」為單位顯示（每格 30 分鐘），水平與垂直虛線輔助對照。</p>
             </div>
 
             <div class="chart-controls-bar">
-              <!-- 檢視維度切換：月 / 年 -->
-              <div class="granularity-switch">
+              <!-- 檢視維度切換：月 / 年（置中顯示） -->
+              <div class="granularity-switch" role="group" aria-label="檢視維度切換">
                 <button type="button" id="btn-view-month" class="gran-btn active">按月</button>
                 <button type="button" id="btn-view-year" class="gran-btn">按年</button>
               </div>
@@ -113,7 +113,7 @@ import Layout from '../layouts/Layout.astro';
               <!-- 切換不同月份或年份 -->
               <div class="period-nav">
                 <button type="button" id="btn-prev-period" class="period-step-btn" title="上一期">‹</button>
-                <span id="period-label" class="period-label">2026-11</span>
+                <span id="period-label" class="period-label">2026-12</span>
                 <button type="button" id="btn-next-period" class="period-step-btn" title="下一期">›</button>
               </div>
             </div>
@@ -138,7 +138,7 @@ import Layout from '../layouts/Layout.astro';
               </div>
             </div>
 
-            <!-- X 軸放在底部（帶滾動條） -->
+            <!-- X 軸放在底部，只保留這一個滑動 Bar -->
             <div class="x-axis-bottom-bar">
               <div id="x-axis-scroll-track" class="x-axis-scroll-track">
                 <div id="x-axis-ticks-row" class="x-axis-ticks-row"></div>
@@ -570,22 +570,31 @@ import Layout from '../layouts/Layout.astro';
     /* 走勢圖區 */
     .chart-header {
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
       gap: 12px;
-      flex-wrap: wrap;
       margin-bottom: 12px;
     }
 
+    .chart-title-block {
+      width: 100%;
+      text-align: left;
+    }
+
     .chart-controls-bar {
+      width: 100%;
       display: flex;
+      justify-content: center;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
     .granularity-switch {
       display: inline-flex;
+      justify-content: center;
+      align-items: center;
       background: var(--bg-base);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-sm);
@@ -598,7 +607,7 @@ import Layout from '../layouts/Layout.astro';
       color: var(--text-muted);
       font-size: 0.78rem;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 5px 12px;
       border-radius: 8px;
       cursor: pointer;
       transition: all 0.18s ease;
@@ -700,13 +709,11 @@ import Layout from '../layouts/Layout.astro';
       flex-shrink: 0;
     }
 
+    /* 繪圖區不顯示第二條滑動 bar，由下方日期滑動 bar 同步控制 */
     .chart-scroll-viewport {
       flex: 1;
       height: 220px;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: thin;
-      scrollbar-color: var(--border-active) transparent;
+      overflow: hidden;
       border-left: 1px solid var(--border-color);
       border-bottom: 1px solid var(--border-active);
       position: relative;
@@ -754,7 +761,7 @@ import Layout from '../layouts/Layout.astro';
       border-right: none;
     }
 
-    /* 直條緊貼排列 */
+    /* 直條緊貼排列，與下方日期格仔精準對齊 */
     .bar-columns-row {
       position: relative;
       z-index: 1;
@@ -796,12 +803,12 @@ import Layout from '../layouts/Layout.astro';
       background: var(--accent-warm);
     }
 
-    /* X 軸放在底部，精確對齊上方圖表內直條格仔 */
+    /* X 軸放在底部，只保留這一個滑動 bar，並對齊上方直條格仔 */
     .x-axis-bottom-bar {
       display: flex;
       align-items: center;
       gap: 0;
-      margin-top: 8px;
+      margin-top: 6px;
       padding-left: 58px;
     }
 
@@ -818,8 +825,10 @@ import Layout from '../layouts/Layout.astro';
     .x-axis-scroll-track {
       flex: 1;
       overflow-x: auto;
+      overflow-y: hidden;
       scrollbar-width: thin;
       scrollbar-color: var(--border-active) transparent;
+      padding-bottom: 2px;
     }
 
     .x-axis-ticks-row {
@@ -835,7 +844,7 @@ import Layout from '../layouts/Layout.astro';
       font-size: 0.72rem;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
-      padding: 3px 0;
+      padding: 4px 0;
       user-select: none;
     }
 
@@ -990,13 +999,12 @@ import Layout from '../layouts/Layout.astro';
     let currentUserId: string | null = null;
     let currentProfile: any = null;
 
-    // 走勢圖狀態：'month'（按月）或 'year'（按年）
+    // 走勢圖狀態：預設按月顯示 2026 年 12 月（month 為 0-11，11 即 12 月）
     let chartGranularity: 'month' | 'year' = 'month';
-    const initialNow = new Date();
-    let activeYear = initialNow.getFullYear();
-    let activeMonth = initialNow.getMonth(); // 0-11
+    let activeYear = 2026;
+    let activeMonth = 11;
 
-    // 將秒數轉為「X小時Y分」或「Y分」
+    // 將秒數轉為「X小時Y分」或「Y分」（用於概覽、總計與直條提示）
     function formatReadingDuration(seconds = 0): string {
       const safeSec = Math.max(0, Math.floor(Number(seconds) || 0));
       const totalMinutes = Math.floor(safeSec / 60);
@@ -1036,7 +1044,7 @@ import Layout from '../layouts/Layout.astro';
         }));
     }
 
-    // 渲染直條圖（Y軸純以「分」為單位，每格30分鐘，根據當前最高閱讀時間自動動態增長刻度）
+    // 渲染直條圖（Y軸純以「分」為單位顯示，每格 30 分鐘；X軸日期與直條格仔一一對齊）
     function renderTrendChart(logs: { date: string; seconds: number }[]) {
       const titleEl = document.getElementById('chart-period-title');
       const periodLabelEl = document.getElementById('period-label');
@@ -1114,25 +1122,25 @@ import Layout from '../layouts/Layout.astro';
       const totalSec = buckets.reduce((acc, b) => acc + b.seconds, 0);
       periodTotalEl.textContent = `期間總計：${formatReadingDuration(totalSec)}`;
 
-      // Y 軸每格 30 分鐘（1800 秒），僅以「分」為單位顯示，並且隨數據動態增長格數
+      // Y 軸每格 30 分鐘（1800 秒），全部以「分」為單位顯示，並隨最大閱讀時間動態增長格數
       const maxValSec = Math.max(...buckets.map(b => b.seconds), 0);
-      let stepsCount = Math.max(2, Math.ceil(maxValSec / 1800)); // 至少 2 格 (60分)
+      const stepsCount = Math.max(2, Math.ceil(maxValSec / 1800));
       const yMaxSec = stepsCount * 1800;
 
       let yHtml = '';
       let hGridHtml = '';
       for (let i = stepsCount; i >= 0; i--) {
-        const stepMinutes = i * 30; // 純分顯示 (0分, 30分, 60分, 90分...)
+        const stepMinutes = i * 30;
         yHtml += `<span>${stepMinutes}分</span>`;
         hGridHtml += `<div class="h-grid-line ${i === 0 ? 'h-grid-line--zero' : ''}"></div>`;
       }
       yAxisEl.innerHTML = yHtml;
       hGridEl.innerHTML = hGridHtml;
 
-      // 當月天數多時設定最小寬數，以維護足夠條形間距並允許滾動
-      const minPlotWidth = chartGranularity === 'month' ? buckets.length * 26 : 520;
-      plotInnerEl.style.minWidth = `${minPlotWidth}px`;
-      xTicksRowEl.style.minWidth = `${minPlotWidth}px`;
+      // 確保直條格仔與 X 軸日期格仔使用完全相同的寬度設定，滑動時 1:1 對齊
+      const minPlotWidth = chartGranularity === 'month' ? `${buckets.length * 28}px` : '100%';
+      plotInnerEl.style.minWidth = minPlotWidth;
+      xTicksRowEl.style.minWidth = minPlotWidth;
 
       let vGridHtml = '';
       let barsHtml = '';
@@ -1177,26 +1185,15 @@ import Layout from '../layouts/Layout.astro';
       if (chartViewport) chartViewport.scrollLeft = 0;
     }
 
-    // 同步 X 軸滑動列與直條圖捲動位置
+    // 讓底部日期滑動 Bar 驅動上方直條與格仔水平移動
     function syncHorizontalScroll() {
       const chartViewport = document.getElementById('chart-scroll-viewport');
       const xTrack = document.getElementById('x-axis-scroll-track');
 
       if (!chartViewport || !xTrack) return;
 
-      let locking = false;
-      chartViewport.addEventListener('scroll', () => {
-        if (locking) return;
-        locking = true;
-        xTrack.scrollLeft = chartViewport.scrollLeft;
-        locking = false;
-      });
-
       xTrack.addEventListener('scroll', () => {
-        if (locking) return;
-        locking = true;
         chartViewport.scrollLeft = xTrack.scrollLeft;
-        locking = false;
       });
     }
 
