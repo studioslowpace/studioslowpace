@@ -1438,6 +1438,7 @@ import Layout from '../layouts/Layout.astro';
         .from('member_contacts')
         .upsert({
           user_id: currentUserId,
+          email: currentProfile.email,
           name: newName,
           phone: newPhone,
           ig: newIg
