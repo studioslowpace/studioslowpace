@@ -158,6 +158,8 @@ import { supabase } from '../lib/supabase';
         .btn-stone:hover { background-color: #0c0a09; }
         .btn-orange { background-color: #ea580c; color: #ffffff; }
         .btn-orange:hover { background-color: #c2410c; }
+        .btn-amber { background-color: #b45309; color: #ffffff; }
+        .btn-amber:hover { background-color: #92400e; }
         .btn-approve { background-color: #059669; color: #ffffff; }
         .btn-approve:hover { background-color: #047857; }
         .btn-back {
@@ -381,13 +383,21 @@ import { supabase } from '../lib/supabase';
         .modal-title-emerald { color: #065f46; }
         .modal-title-icon { width: 1rem; height: 1rem; color: #ea580c; }
         .btn-modal-close {
-            color: #9ca3af;
-            background: transparent;
-            border: none;
+            color: #6b7280;
+            background-color: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            border-radius: 9999px;
+            width: 2rem;
+            height: 2rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
         }
-        .btn-modal-close:hover { color: #4b5563; }
-        .modal-close-icon { width: 1.25rem; height: 1.25rem; }
+        .btn-modal-close:hover { color: #111827; background-color: #e5e7eb; }
+        .modal-close-icon { width: 1.125rem; height: 1.125rem; }
 
         .form-spacing {
             display: flex;
@@ -522,6 +532,19 @@ import { supabase } from '../lib/supabase';
             cursor: pointer;
         }
         .btn-form-submit-orange:hover { background-color: #c2410c; }
+
+        .btn-form-submit-amber {
+            width: 100%;
+            padding: 0.625rem 0;
+            background-color: #b45309;
+            color: #ffffff;
+            font-weight: 700;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: none;
+            cursor: pointer;
+        }
+        .btn-form-submit-amber:hover { background-color: #92400e; }
         
         .btn-form-submit-stone {
             width: 100%;
@@ -773,6 +796,9 @@ import { supabase } from '../lib/supabase';
                     </div>
                 </div>
 
+                <!-- 直接委託客舍團隊按鈕 -->
+                <button id="header-team-commission-btn" class="btn-base btn-amber">📩 直接委託客舍團隊</button>
+
                 <button id="header-upload-btn" class="btn-base btn-orange">+ 發布新委託</button>
             </div>
 
@@ -844,7 +870,7 @@ import { supabase } from '../lib/supabase';
                     <i data-lucide="shield-alert" class="modal-title-icon"></i>
                     <span>填寫您的資料</span>
                 </h3>
-                <button id="btn-close-join" class="btn-modal-close">
+                <button type="button" id="btn-close-join" class="btn-modal-close" aria-label="關閉接單視窗">
                     <i data-lucide="x" class="modal-close-icon"></i>
                 </button>
             </div>
@@ -868,7 +894,7 @@ import { supabase } from '../lib/supabase';
         <div class="modal-content max-w-sm">
             <div class="modal-header">
                 <h3 class="modal-title modal-title-emerald">✨ <span>圓滿結案與發放萬事分</span></h3>
-                <button id="btn-close-complete" class="btn-modal-close">
+                <button type="button" id="btn-close-complete" class="btn-modal-close" aria-label="關閉結案視窗">
                     <i data-lucide="x" class="modal-close-icon"></i>
                 </button>
             </div>
@@ -877,19 +903,19 @@ import { supabase } from '../lib/supabase';
                 <input type="hidden" id="complete-post-id">
                 <div id="heroes-select-container" class="modal-list-container"></div>
                 <div class="modal-footer-actions">
-                    <button id="btn-cancel-complete" class="btn-modal-cancel">取消</button>
-                    <button id="btn-confirm-complete" class="btn-modal-confirm-emerald">確認結案並送出分數</button>
+                    <button type="button" id="btn-cancel-complete" class="btn-modal-cancel">取消</button>
+                    <button type="button" id="btn-confirm-complete" class="btn-modal-confirm-emerald">確認結案並送出分數</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 上傳委託彈窗 -->
+    <!-- 上傳委託彈窗 (含 X 關閉按鈕) -->
     <div id="upload-modal" class="hidden modal-overlay">
         <div class="modal-content max-w-md max-h-scroll no-scrollbar">
             <div class="modal-header">
                 <h3 class="modal-title">發布新委託</h3>
-                <button id="btn-close-upload" class="btn-modal-close">
+                <button type="button" id="btn-close-upload" class="btn-modal-close" title="關閉視窗" aria-label="關閉發布新委託視窗">
                     <i data-lucide="x" class="modal-close-icon"></i>
                 </button>
             </div>
@@ -938,12 +964,78 @@ import { supabase } from '../lib/supabase';
         </div>
     </div>
 
+    <!-- 直接委託客舍團隊彈窗 (儲存至 Supabase、不顯示於網站、寄送 Email 通知、無管理密碼、報酬改為可提供的報酬金額/由客舍報價) -->
+    <div id="team-commission-modal" class="hidden modal-overlay">
+        <div class="modal-content max-w-md max-h-scroll no-scrollbar">
+            <div class="modal-header">
+                <h3 class="modal-title">📩 直接委託客舍團隊</h3>
+                <button type="button" id="btn-close-team-commission" class="btn-modal-close" title="關閉視窗" aria-label="關閉直接委託客舍團隊視窗">
+                    <i data-lucide="x" class="modal-close-icon"></i>
+                </button>
+            </div>
+            <p class="modal-text-desc">此委託將直接送交空間客舍團隊處理，不會公開顯示於萬事屋看板，並會即時以 Email 通知客舍主理人。</p>
+            <form id="team-commission-form" class="form-spacing-lg">
+                <div class="input-block-bg">
+                    <label class="input-label">委託人標誌</label>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div id="team-avatar-preview" class="avatar-preview-circle" style="cursor: pointer;">🙋‍♂️</div>
+                    </div>
+                    <input type="hidden" id="team-selected-emoji" value="🙋‍♂️">
+                    <div id="emoji-bank-team" class="hidden" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; padding: 10px; background: #fff; border: 1px solid #ddd; border-radius: 8px;">
+                        <div data-emoji="🙋‍♂️" data-mode="team" class="emoji-option avatar-preview-circle" style="cursor: pointer; text-align: center; font-size: 1.3rem;">🙋‍♂️</div>
+                        <div data-emoji="🙋‍♀️" data-mode="team" class="emoji-option avatar-preview-circle" style="cursor: pointer; text-align: center; font-size: 1.3rem;">🙋‍♀️</div>
+                        <div data-emoji="🧑‍💻" data-mode="team" class="emoji-option avatar-preview-circle" style="cursor: pointer; text-align: center; font-size: 1.3rem;">🧑‍💻</div>
+                        <div data-emoji="👩‍🎨" data-mode="team" class="emoji-option avatar-preview-circle" style="cursor: pointer; text-align: center; font-size: 1.3rem;">👩‍🎨</div>
+                        <div data-emoji="🐱" data-mode="team" class="emoji-option avatar-preview-circle" style="cursor: pointer; text-align: center; font-size: 1.3rem;">🐱</div>
+                        <div data-emoji="🦊" data-mode="team" class="emoji-option avatar-preview-circle" style="cursor: pointer; text-align: center; font-size: 1.3rem;">🦊</div>
+                        <div data-emoji="🦸‍♂️" data-mode="team" class="emoji-option avatar-preview-circle" style="cursor: pointer; text-align: center; font-size: 1.3rem;">🦸‍♂️</div>
+                        <div data-emoji="💜" data-mode="team" class="emoji-option avatar-preview-circle" style="cursor: pointer; text-align: center; font-size: 1.3rem;">💜</div>
+                        <div data-emoji="⭐" data-mode="team" class="emoji-option avatar-preview-circle" style="cursor: pointer; text-align: center; font-size: 1.3rem;">⭐</div>
+                    </div>
+                </div>
+                <div>
+                    <label class="input-label">委託的事情</label>
+                    <input type="text" id="teamTaskTitleInput" required class="input-field" placeholder="請簡單填寫想委託客舍團隊的事項" autocomplete="off">
+                </div>
+                <div class="form-row-grid">
+                    <div>
+                        <label class="input-label">您的稱呼</label>
+                        <input type="text" id="teamClientNameInput" required class="input-field" autocomplete="off">
+                    </div>
+                    <div>
+                        <label class="input-label">您的聯絡方式 (IG / 電話)</label>
+                        <input type="text" id="teamClientContactInput" required class="input-field" placeholder="🔒 僅客舍團隊可見" autocomplete="off">
+                    </div>
+                </div>
+                <div>
+                    <label class="input-label">您的 Email (方便客舍回覆，可選填)</label>
+                    <input type="email" id="teamClientEmailInput" class="input-field" placeholder="填寫後方便團隊與您聯繫" autocomplete="off">
+                </div>
+                <div class="form-row-grid">
+                    <div>
+                        <label class="input-label">限制條件 / 期望時間 (如無請填 / )</label>
+                        <input type="text" id="teamTaskTagInput" required class="input-field" placeholder="例如：指定日期、場地或條件" autocomplete="off">
+                    </div>
+                    <div>
+                        <label class="input-label">可提供的報酬金額 / 由客舍報價</label>
+                        <input type="text" id="teamRewardInput" required class="input-field" placeholder="例如：HK$500 或 由客舍報價" autocomplete="off">
+                    </div>
+                </div>
+                <div>
+                    <label class="input-label">委託的詳細說明</label>
+                    <textarea id="teamTaskDetailsInput" required rows="3" class="input-field input-field-textarea" placeholder="請儘量詳細說明需求內容、預算或執行細節" autocomplete="off"></textarea>
+                </div>
+                <button type="submit" id="btn-submit-team-commission" class="btn-form-submit-amber">送出委託至客舍團隊</button>
+            </form>
+        </div>
+    </div>
+
     <!-- 技能彈窗 (含 X 關閉按鈕) -->
     <div id="skill-modal" class="hidden modal-overlay">
-        <div class="modal-content max-w-md">
+        <div class="modal-content max-w-md max-h-scroll no-scrollbar">
             <div class="modal-header">
                 <h3 class="modal-title">建立鄰里人技能表</h3>
-                <button id="btn-close-skill" class="btn-modal-close">
+                <button type="button" id="btn-close-skill" class="btn-modal-close" title="關閉視窗" aria-label="關閉建立鄰里人技能表視窗">
                     <i data-lucide="x" class="modal-close-icon"></i>
                 </button>
             </div>
@@ -1062,6 +1154,10 @@ import { supabase } from '../lib/supabase';
 
     const TABLE_NAME = 'skills';
     const POSTS_TABLE = 'posts';
+    // 客舍團隊直接委託專屬資料表（不會顯示於前端看板列表中）
+    const TEAM_COMMISSIONS_TABLE = 'team_commissions';
+    // 接收直接委託通知的客舍團隊收件信箱（若 /api/send-email 支援指定收件人則使用此信箱）
+    const TEAM_NOTIFY_EMAIL = 'studioslowpace@gmail.com';
     
     let posts = [];
     let skills = [];
@@ -1155,6 +1251,7 @@ window.onload = async function() {
             window.open('https://studioslowpace.com/chat', '_blank');
         });
         document.getElementById('header-skill-btn')?.addEventListener('click', openSkillModal);
+        document.getElementById('header-team-commission-btn')?.addEventListener('click', openTeamCommissionModal);
         document.getElementById('header-upload-btn')?.addEventListener('click', openUploadModal);
 
         document.querySelectorAll('.tabs-row .tab-btn').forEach(btn => {
@@ -1217,13 +1314,16 @@ window.onload = async function() {
         document.getElementById('btn-cancel-complete')?.addEventListener('click', closeCompleteModal);
         document.getElementById('btn-confirm-complete')?.addEventListener('click', submitCompleteTask);
         document.getElementById('btn-close-upload')?.addEventListener('click', closeUploadModal);
+        document.getElementById('btn-close-team-commission')?.addEventListener('click', closeTeamCommissionModal);
         document.getElementById('btn-close-skill')?.addEventListener('click', closeSkillModal);
 
         document.getElementById('join-form')?.addEventListener('submit', handleJoinSubmit);
         document.getElementById('post-form')?.addEventListener('submit', handleFormSubmit);
+        document.getElementById('team-commission-form')?.addEventListener('submit', handleTeamCommissionSubmit);
         document.getElementById('skill-form')?.addEventListener('submit', handleSkillSubmit);
 
         document.getElementById('current-avatar-preview')?.addEventListener('click', () => toggleEmojiBank('post'));
+        document.getElementById('team-avatar-preview')?.addEventListener('click', () => toggleEmojiBank('team'));
         document.getElementById('skill-avatar-preview')?.addEventListener('click', () => toggleEmojiBank('skill'));
 
         document.querySelectorAll('.emoji-option').forEach(opt => {
@@ -1876,6 +1976,91 @@ window.onload = async function() {
         }
     }
 
+    // 處理「直接委託客舍團隊」：存入 Supabase 專用資料表、不渲染至看板、並寄送 Email 通知客舍
+    async function handleTeamCommissionSubmit(event) {
+        event.preventDefault();
+
+        const submitBtn = document.getElementById('btn-submit-team-commission');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerText = '正在送出委託...';
+        }
+
+        const taskTitle = document.getElementById('teamTaskTitleInput').value.trim();
+        const clientName = document.getElementById('teamClientNameInput').value.trim() || '神祕鄰里人';
+        const clientContact = document.getElementById('teamClientContactInput').value.trim();
+        const clientEmail = document.getElementById('teamClientEmailInput').value.trim();
+        const rawTagInput = document.getElementById('teamTaskTagInput').value.trim();
+        const budgetOrQuote = document.getElementById('teamRewardInput').value.trim();
+        const taskDetails = document.getElementById('teamTaskDetailsInput').value.trim();
+        const clientEmoji = document.getElementById('team-selected-emoji').value;
+
+        const formattedTaskTag = rawTagInput
+            ? rawTagInput.split(/\s+/).map(t => (t.startsWith('#') ? t : `#${t}`)).join(' ')
+            : '/';
+
+        const commissionPayload = {
+            tasktitle: taskTitle,
+            clientname: clientName,
+            clientcontact: clientContact,
+            clientemail: clientEmail || '',
+            tasktag: formattedTaskTag,
+            budget_or_quote: budgetOrQuote,
+            taskdetails: taskDetails,
+            clientemoji: clientEmoji,
+            status: 'pending'
+        };
+
+        try {
+            // 1. 儲存至 Supabase table（team_commissions），不寫入 posts，因此不會在網站看板顯示
+            const { error: insertError } = await client
+                .from(TEAM_COMMISSIONS_TABLE)
+                .insert([commissionPayload]);
+
+            if (insertError) throw insertError;
+
+            // 2. 將委託資料透過 /api/send-email 寄送給客舍團隊
+            let emailSent = false;
+            try {
+                const emailRes = await fetch('/api/send-email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: 'team_commission',
+                        toEmail: TEAM_NOTIFY_EMAIL,
+                        toName: '空間客舍團隊',
+                        taskTitle: `【直接委託客舍團隊】${taskTitle}`,
+                        clientName,
+                        clientContact,
+                        clientEmail: clientEmail || '未填寫',
+                        taskTag: formattedTaskTag,
+                        budgetOrQuote,
+                        taskDetails,
+                        heroName: `${clientName}（直接委託客舍團隊）`,
+                        heroContact: `聯絡：${clientContact}｜信箱：${clientEmail || '未填寫'}｜報酬/報價：${budgetOrQuote}｜說明：${taskDetails}`
+                    })
+                });
+                emailSent = emailRes.ok;
+            } catch (emailErr) {
+                console.error("寄送直接委託通知信失敗：", emailErr);
+            }
+
+            closeTeamCommissionModal();
+            alert(
+                emailSent
+                    ? "📩 您的委託已順利記錄並以 Email 通知客舍團隊！我們會盡快與您聯繫。"
+                    : "📩 您的委託已順利儲存至客舍後台紀錄！若未收到自動通知信，請檢查 /api/send-email 設定。"
+            );
+        } catch (err) {
+            alert("送出直接委託失敗: " + err.message);
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerText = '送出委託至客舍團隊';
+            }
+        }
+    }
+
     async function handleSkillSubmit(event) {
         event.preventDefault();
         
@@ -1954,13 +2139,19 @@ window.onload = async function() {
     }
 
     function toggleEmojiBank(mode) { 
-        document.getElementById(mode === 'post' ? 'emoji-bank-post' : 'emoji-bank-skill').classList.toggle('hidden'); 
+        const bankId = mode === 'post'
+            ? 'emoji-bank-post'
+            : (mode === 'team' ? 'emoji-bank-team' : 'emoji-bank-skill');
+        document.getElementById(bankId)?.classList.toggle('hidden'); 
     }
 
     function selectEmoji(emoji, mode) {
         if (mode === 'post') {
             document.getElementById('selected-emoji').value = emoji;
             document.getElementById('current-avatar-preview').innerText = emoji;
+        } else if (mode === 'team') {
+            document.getElementById('team-selected-emoji').value = emoji;
+            document.getElementById('team-avatar-preview').innerText = emoji;
         } else {
             document.getElementById('skill-selected-emoji').value = emoji;
             document.getElementById('skill-avatar-preview').innerText = emoji;
@@ -1973,6 +2164,8 @@ window.onload = async function() {
         const randomEmoji = initialEmojis[Math.floor(Math.random() * initialEmojis.length)];
         if(document.getElementById('selected-emoji')) document.getElementById('selected-emoji').value = randomEmoji;
         if(document.getElementById('current-avatar-preview')) document.getElementById('current-avatar-preview').innerText = randomEmoji;
+        if(document.getElementById('team-selected-emoji')) document.getElementById('team-selected-emoji').value = randomEmoji;
+        if(document.getElementById('team-avatar-preview')) document.getElementById('team-avatar-preview').innerText = randomEmoji;
     }
 
     function updateAdminUI() {
@@ -1988,9 +2181,28 @@ window.onload = async function() {
     function openJoinModal(postId) { document.getElementById('join-post-id').value = postId; document.getElementById('join-modal').classList.remove('hidden'); }
     function closeJoinModal() { document.getElementById('join-modal').classList.add('hidden'); document.getElementById('join-form').reset(); }
     function openUploadModal() { document.getElementById('upload-modal').classList.remove('hidden'); }
-    function closeUploadModal() { document.getElementById('post-form').reset(); document.getElementById('upload-modal').classList.add('hidden'); }
+    function closeUploadModal() {
+        document.getElementById('post-form').reset();
+        document.getElementById('emoji-bank-post')?.classList.add('hidden');
+        document.getElementById('upload-modal').classList.add('hidden');
+        setupRandomDefaultAvatar();
+    }
+    function openTeamCommissionModal() {
+        document.getElementById('team-commission-modal').classList.remove('hidden');
+        setTimeout(() => { lucide.createIcons(); }, 50);
+    }
+    function closeTeamCommissionModal() {
+        document.getElementById('team-commission-form').reset();
+        document.getElementById('emoji-bank-team')?.classList.add('hidden');
+        document.getElementById('team-commission-modal').classList.add('hidden');
+        setupRandomDefaultAvatar();
+    }
     function openSkillModal() { document.getElementById('skill-modal').classList.remove('hidden'); }
-    function closeSkillModal() { document.getElementById('skill-form').reset(); document.getElementById('skill-modal').classList.add('hidden'); }
+    function closeSkillModal() {
+        document.getElementById('skill-form').reset();
+        document.getElementById('emoji-bank-skill')?.classList.add('hidden');
+        document.getElementById('skill-modal').classList.add('hidden');
+    }
 
     function calculateTimeAgo(timestamp) {
         if (!timestamp) return "剛剛";
