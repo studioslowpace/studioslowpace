@@ -1,5 +1,5 @@
 ---
-// src/pages/index.astro
+// src/pages/intern.astro (或 index.astro)
 
 // 🚀 兼容 Cloudflare、Netlify 和本地環境的變數讀取方式
 const CORRECT_PASSWORD = 
@@ -339,69 +339,71 @@ if (Astro.request.method === "POST") {
   </head>
   
   <body>
-    { !authenticated ? (
-      <div class="login-container">
-        <h2>登入實習生活動時間表</h2>
-        <form method="POST">
-          <input type="hidden" name="action" value="login" />
-          <input type="password" name="password" placeholder="請輸入密碼" required />
-          <button type="submit">確認進入</button>
-        </form>
-        {loginError && <p style="color: var(--holiday-red); margin-top: 15px; font-size: 0.9rem;">❌ 密碼錯誤，請再試一次。</p>}
-      </div>
-    ) : (
-      <div>
-        <header>
-        <!-- 🎯 新增：功能連結區域 -->
-          <nav class="header-nav">
-            <a href="https://studioslowpace.com/dutyschedule/" target="_blank" rel="noopener noreferrer" class="nav-link">
-              📅 客舍/客棧的時間編排
-            </a>
-            <a href="/internpost" target="_blank" rel="noopener noreferrer" class="nav-link">
-              ✍️ 上載實習生的觀察 Post
-            </a>
-            <a href="/hostelactivity" target="_blank" rel="noopener noreferrer" class="nav-link">
-              🏠 共享客廳每週當值與小活動
-            </a>
-          </nav>
-          <h1>客舍實習生 - 活動時間表</h1>
-          <p>☁️ 點擊日子可查看當日活動詳情</p>
-          <form method="POST">
-            <input type="hidden" name="action" value="logout" />
-            <button type="submit" class="btn-logout">登出系統</button>
-          </form>
-        </header>
+    <!-- 未登入時顯示密碼輸入框（若會員 tier 為實習生/店長會自動隱藏並切換至時間表） -->
+    <div id="login-view" class="login-container" style={authenticated ? "display: none;" : ""}>
+      <h2>登入實習生活動時間表</h2>
+      <p id="auto-auth-status" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px;">正在確認會員身份...</p>
+      <form method="POST">
+        <input type="hidden" name="action" value="login" />
+        <input type="password" name="password" placeholder="請輸入密碼" required />
+        <button type="submit">確認進入</button>
+      </form>
+      {loginError && <p style="color: var(--holiday-red); margin-top: 15px; font-size: 0.9rem;">❌ 密碼錯誤，請再試一次。</p>}
+    </div>
 
-        <div class="main-container">
-          <div class="month-switcher-header">
-            <button id="btn-prev-month" class="switch-btn">‹</button>
-            <h2 id="calendar-title" class="current-month-display">載入中...</h2>
-            <button id="btn-next-month" class="switch-btn">›</button>
+    <!-- 時間表主畫面（密碼登入或 tier 為實習生/店長自動登入後顯示） -->
+    <div id="schedule-view" style={!authenticated ? "display: none;" : ""}>
+      <header>
+        <!-- 🎯 新增：功能連結區域 -->
+        <nav class="header-nav">
+          <a href="https://studioslowpace.com/dutyschedule/" target="_blank" rel="noopener noreferrer" class="nav-link">
+            📅 客舍/客棧的時間編排
+          </a>
+          <a href="/internpost" target="_blank" rel="noopener noreferrer" class="nav-link">
+            ✍️ 上載實習生的觀察 Post
+          </a>
+          <a href="/hostelactivity" target="_blank" rel="noopener noreferrer" class="nav-link">
+            🏠 共享客廳每週當值與小活動
+          </a>
+        </nav>
+        <h1>客舍實習生 - 活動時間表</h1>
+        <p>☁️ 點擊日子可查看當日活動詳情</p>
+        <form id="logout-form" method="POST">
+          <input type="hidden" name="action" value="logout" />
+          <button type="submit" id="btn-logout" class="btn-logout">登出系統</button>
+        </form>
+      </header>
+
+      <div class="main-container">
+        <div class="month-switcher-header">
+          <button id="btn-prev-month" class="switch-btn">‹</button>
+          <h2 id="calendar-title" class="current-month-display">載入中...</h2>
+          <button id="btn-next-month" class="switch-btn">›</button>
+        </div>
+
+        <section class="calendar-section">
+          <div id="loading-text" class="loading-status">正在連線至 Supabase 雲端...</div>
+          
+          <div class="calendar-grid">
+            <div class="calendar-header">日</div>
+            <div class="calendar-header">一</div>
+            <div class="calendar-header">二</div>
+            <div class="calendar-header">三</div>
+            <div class="calendar-header">四</div>
+            <div class="calendar-header">五</div>
+            <div class="calendar-header">六</div>
           </div>
 
-          <section class="calendar-section">
-            <div id="loading-text" class="loading-status">正在連線至 Supabase 雲端...</div>
-            
-            <div class="calendar-grid">
-              <div class="calendar-header">日</div>
-              <div class="calendar-header">一</div>
-              <div class="calendar-header">二</div>
-              <div class="calendar-header">三</div>
-              <div class="calendar-header">四</div>
-              <div class="calendar-header">五</div>
-              <div class="calendar-header">六</div>
-            </div>
-
-            <div id="calendar-days" class="calendar-grid"></div>
-          </section>
-        </div>
+          <div id="calendar-days" class="calendar-grid"></div>
+        </section>
       </div>
-    )}
+    </div>
 
-    <script is:inline>
+    <script is:inline define:vars={{ serverAuthenticated: authenticated }}>
       const supabaseUrl = 'https://blqlrxqckiuvgevmakbu.supabase.co';
       const supabaseKey = 'sb_publishable_qFXwpuGChVdRwjc9K7prVQ_PgYmlnpG';
       const TABLE_NAME = 'activities'; 
+      const MEMBERS_TABLE = 'slowpace_members';
 
       const holidays = ["2026-01-01", "2026-02-17", "2026-02-18", "2026-02-19", "2026-04-03", "2026-04-04", "2026-04-06", "2026-04-07", "2026-05-01", "2026-05-25", "2026-06-19", "2026-07-01", "2026-09-26", "2026-10-01", "2026-10-19", "2026-12-25", "2026-12-26"];
 
@@ -410,9 +412,14 @@ if (Astro.request.method === "POST") {
 
       let rawActivities = []; 
       let client;
+      let isTierAutoLoggedIn = false;
+      let hasFetchedActivities = false;
 
       function getElements() {
         return {
+          loginView: document.getElementById('login-view'),
+          scheduleView: document.getElementById('schedule-view'),
+          autoAuthStatus: document.getElementById('auto-auth-status'),
           calendarDays: document.getElementById('calendar-days'),
           calendarTitle: document.getElementById('calendar-title'),
           loadingText: document.getElementById('loading-text'),
@@ -428,9 +435,71 @@ if (Astro.request.method === "POST") {
         return !!client;
       }
 
+      function isAuthorizedTier(rawTier) {
+        if (!rawTier || typeof rawTier !== 'string') return false;
+        const normalized = rawTier.trim().toLowerCase();
+        return (
+          normalized.includes('實習生') ||
+          normalized.includes('店長') ||
+          normalized === 'intern' ||
+          normalized === 'manager' ||
+          normalized === 'admin' ||
+          normalized === 'owner'
+        );
+      }
+
+      async function checkMemberTierAutoLogin() {
+        const els = getElements();
+        if (!initSupabase()) return false;
+
+        try {
+          const { data: { session } } = await client.auth.getSession();
+          const user = session?.user;
+
+          if (!user) {
+            if (els.autoAuthStatus) els.autoAuthStatus.style.display = 'none';
+            return false;
+          }
+
+          let memberRow = null;
+          const byId = await client
+            .from(MEMBERS_TABLE)
+            .select('tier')
+            .or(`user_id.eq.${user.id},id.eq.${user.id}`)
+            .maybeSingle();
+
+          if (byId.data && byId.data.tier) {
+            memberRow = byId.data;
+          } else if (user.email) {
+            const byEmail = await client
+              .from(MEMBERS_TABLE)
+              .select('tier')
+              .eq('email', user.email)
+              .maybeSingle();
+            if (byEmail.data && byEmail.data.tier) {
+              memberRow = byEmail.data;
+            }
+          }
+
+          if (isAuthorizedTier(memberRow?.tier)) {
+            isTierAutoLoggedIn = true;
+            if (els.loginView) els.loginView.style.display = 'none';
+            if (els.scheduleView) els.scheduleView.style.display = 'block';
+            return true;
+          } else {
+            if (els.autoAuthStatus) els.autoAuthStatus.style.display = 'none';
+            return false;
+          }
+        } catch (err) {
+          console.error('檢查 slowpace_members tier 失敗:', err);
+          if (els.autoAuthStatus) els.autoAuthStatus.style.display = 'none';
+          return false;
+        }
+      }
+
       async function fetchData() {
         const els = getElements();
-        if (!els.calendarDays) return; 
+        if (!els.calendarDays || hasFetchedActivities) return; 
         if (!initSupabase()) {
           setTimeout(fetchData, 100);
           return;
@@ -440,6 +509,7 @@ if (Astro.request.method === "POST") {
         try {
           const { data, error } = await client.from(TABLE_NAME).select('*');
           if (!error && data) {
+            hasFetchedActivities = true;
             rawActivities = data;
             if (els.loadingText) els.loadingText.style.display = 'none';
             renderCalendar();
@@ -492,7 +562,6 @@ if (Astro.request.method === "POST") {
     
             item.style.borderColor = baseColor;
             item.style.backgroundColor = `${baseColor}12`; 
-            // 🎯 移除 item.style.color = baseColor，讓文字保持 CSS 設定的黑色
 
             // 🎯 修改此處：拼合時間字串為「開始時間 ~ 結束時間」的完整格式
             const displayTime = (act.time_start && act.time_end) 
@@ -510,7 +579,7 @@ if (Astro.request.method === "POST") {
         }
       }
 
-      function init() {
+      async function init() {
         const els = getElements();
         if (els.btnPrev && els.btnNext) {
           els.btnPrev.addEventListener('click', () => {
@@ -524,7 +593,31 @@ if (Astro.request.method === "POST") {
             renderCalendar();
           });
         }
-        fetchData();
+
+        // 若是透過會員 tier 自動登入，按下「登出系統」時一併登出 Supabase Auth，避免重新載入又自動登入
+        const logoutForm = document.getElementById('logout-form');
+        if (logoutForm) {
+          logoutForm.addEventListener('submit', async (e) => {
+            if (isTierAutoLoggedIn && initSupabase()) {
+              e.preventDefault();
+              await client.auth.signOut();
+              logoutForm.submit();
+            }
+          });
+        }
+
+        if (serverAuthenticated) {
+          fetchData();
+        } else {
+          if (!initSupabase()) {
+            setTimeout(init, 100);
+            return;
+          }
+          const autoLogged = await checkMemberTierAutoLogin();
+          if (autoLogged) {
+            fetchData();
+          }
+        }
       }
 
       if (document.readyState === 'loading') {
