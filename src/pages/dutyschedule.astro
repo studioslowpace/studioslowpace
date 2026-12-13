@@ -1,0 +1,1096 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { supabase } from '../lib/supabase';
+---
+
+<Layout title="客舍/客棧的時間編排">
+    <Fragment slot="head">
+        <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    </Fragment>
+
+    <style is:global>
+        :root {
+            --primary: #2b579a;
+            --accent: #ffeb3b;
+            --white: #ffffff;
+            --border: #dcdfe6;
+            --text: #2c3e50;
+            --selected: #fff9c4;
+            --bg: #e6f2ff;
+
+            /* 🎨 狀態與排班類型顏色定義 */
+            --available-color: #fffde7;  /* 🚀 可選當值時間：轉淺黃 */
+            --type-duty: #ffebee;        /* 當值：淺紅 */
+            --type-event: #f3e5f5;       /* 活動：淺紫 */
+            --type-private: #f5e6dd;     /* 🚀 全私人：轉淺灰 */
+            --type-sup-private: #abb9bd; /* 🚀 客廳私人：轉淺灰 */
+        }
+
+        body.theme-inn {
+            --bg: #eaf5eb;
+            --primary: #2e7d32;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 10px;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: background-color 0.3s ease;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; }
+
+        .location-selector-wrap {
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: center;
+        }
+        .location-select-btn {
+            width: 100%;
+            max-width: 500px;
+            padding: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: 0.2s;
+        }
+        .location-select-btn:hover {
+            filter: brightness(1.1);
+        }
+        .location-select-btn.locked {
+            opacity: 0.8;
+            cursor: not-allowed;
+        }
+
+        .controls-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--white);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .manager-zone, .role-zone { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .role-badge { padding: 6px 12px; border-radius: 20px; font-weight: bold; font-size: 13px; }
+        .role-guest { background: #e6a23c; color: white; }
+        .role-intern { background: #409eff; color: white; }
+        .role-friend { background: #9c27b0; color: white; }
+        .role-innuser { background: #8d6e63; color: white; }
+        .role-manager { background: #67c23a; color: white; }
+
+        select, button, input[type="text"], input[type="password"] {
+            padding: 10px 14px; border-radius: 8px;
+            border: 1px solid var(--border); font-size: 14px; cursor: pointer;
+        }
+        input[type="text"], input[type="password"] { cursor: text; background: white; color: var(--text); }
+
+        .btn-primary { background: var(--primary); color: white; border: none; }
+        .btn-danger { background: #f56c6c; color: white; border: none; }
+        .btn-success { background: #67c23a; color: white; border: none; }
+        .btn-warn { background: #e6a23c; color: white; border: none; }
+        .btn-purple { background: #9c27b0; color: white; border: none; }
+        .btn-brown { background: #8d6e63; color: white; border: none; }
+
+        .manager-only, .auth-only, .panel-only, .stats-only { display: none; }
+
+        .main-layout { display: grid; grid-template-columns: 1fr 320px; gap: 15px; }
+        @media (max-width: 992px) {
+            .main-layout { grid-template-columns: 1fr; }
+        }
+
+        .table-section { background: var(--white); border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); overflow: hidden; }
+
+        .table-nav {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px; background: #f8f9fb; border-bottom: 1px solid var(--border);
+            flex-wrap: wrap; gap: 10px;
+        }
+        .week-info { font-weight: bold; color: var(--primary); font-size: 16px; order: 1; }
+        .nav-buttons { display: flex; gap: 8px; order: 2; }
+
+        @media (max-width: 768px) {
+            .table-nav { flex-direction: column; align-items: center; }
+            .week-info { order: 1; margin-bottom: 5px; font-size: 13px; text-align: center; }
+            .nav-buttons { order: 2; width: 100%; }
+            .nav-buttons button { flex: 1; padding: 12px; font-size: 13px; }
+        }
+
+        #capture-area { background: var(--white); padding: 5px; }
+        .responsive-table { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 100%; }
+
+        /* 🚀 3. 電腦模式預設格仔內的字大一點 */
+        th, td { border: 0.5px solid var(--border); padding: 10px 2px; text-align: center; font-size: 14px; font-weight: 500; word-break: break-all; }
+        th { background: #f2f6fc; color: #333; font-weight: bold; font-size: 16px; }  /* 👈 這裡決定欄位頂端「日期標頭」的大小 */
+        .time-col { width: 95px; background: #fafafa; font-weight: bold; font-size: 13px; } /* 👈 這裡決定最左側「時間欄（09:00等）」的大小 */
+
+        @media (max-width: 768px) {
+            th, td { font-size: 12px; font-weight: normal; }
+            th { font-size: 14px; font-weight: bold; }
+            .time-col { font-size: 12px; }
+        }
+
+        .slot { height: 44px; transition: 0.1s; background-color: #ffffff; cursor: pointer; touch-action: none; }
+
+        .slot.available { background-color: var(--available-color) !important; color: #f57f17; font-size: 14px; } /* 👈 這裡決定「可選當值時間」的文字*/
+        .slot.occ-duty { background-color: var(--type-duty) !important; color: #c62828; font-weight: bold; }
+        .slot.occ-event { background-color: var(--type-event) !important; color: #6a1b9a; font-weight: bold; }
+        .slot.occ-private { background-color: var(--type-private) !important; color: #616161; font-weight: bold; }
+        .slot.occ-sup-private { background-color: var(--type-sup-private) !important; color: #616161; font-weight: bold; }
+
+        @media (max-width: 768px) {
+            .slot.available { font-size: 11px; }
+        }
+
+        .slot.current-selected { outline: 3px solid #409eff; outline-offset: -3px; background-color: #e1f0fe !important; }
+        .slot.highlighted { background-color: var(--accent) !important; color: #000; font-weight: bold; }
+        .slot.dimmed { opacity: 0.25; }
+
+        .sidebar { display: flex; flex-direction: column; gap: 15px; }
+        .card { background: var(--white); padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .card h3 { margin-top: 0; font-size: 16px; border-left: 4px solid var(--primary); padding-left: 10px; margin-bottom: 12px; }
+
+        .legend-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+        .legend-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 6px; font-size: 14px; font-weight: bold; }
+
+        .input-group { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+        .input-group label { font-size: 13px; font-weight: bold; color: #666; }
+        .input-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .input-row input, .input-row select { flex: 1; min-width: 120px; }
+
+        .stats-list { list-style: none; padding: 0; margin: 0; }
+        .stats-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 14px; border-radius: 6px; }
+        .stats-item:hover, .stats-item.active { background: var(--accent); font-weight: bold; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center;
+            z-index: 1000; opacity: 0; pointer-events: none; transition: 0.2s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: white; padding: 25px; border-radius: 12px; width: 90%; max-width: 360px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15); display: flex; flex-direction: column; gap: 15px;
+        }
+        .modal-content h3 { margin: 0; font-size: 18px; text-align: center; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 5px; }
+    </style>
+
+    <div class="container">
+        <div class="location-selector-wrap">
+            <button id="location-toggle-btn" class="location-select-btn" onclick="toggleLocation()">🏠 當前地點：空間客舍 (點擊切換)</button>
+        </div>
+
+        <header class="controls-header">
+            <div class="manager-zone">
+                <select id="month-select" onchange="switchMonth()"></select>
+                <button class="btn-success manager-only" id="btn-add-month" onclick="addNewMonth()">+ 新增月份</button>
+                <button class="btn-danger manager-only" id="btn-del-month" onclick="deleteCurrentMonth()">🗑️ 刪除月份</button>
+            </div>
+
+            <div class="role-zone">
+                <a href="/" target="_blank" rel="noopener noreferrer" style="font-size: 1rem; color: #f2f5f7; text-decoration: none; padding: 4px 10px; border: 1px solid #e5dfd5; border-radius: 6px; transition: all 0.2s; background: #7dd0e9;">
+                    客舍網站
+                </a>
+                <span id="role-display" class="role-badge role-guest">一般模式</span>
+                <button class="btn-purple" id="btn-login-friend" onclick="openLoginModal('friend')">🍇 空間友登入</button>
+                <button class="btn-brown" id="btn-login-innuser" onclick="openLoginModal('inn_user')">🪵 客棧人登入</button>
+                <button class="btn-primary" id="btn-login-intern" onclick="openLoginModal('intern')">🔑 實習生登入</button>
+                <button class="btn-success" id="btn-login-manager" onclick="openLoginModal('manager')">👑 店長登入</button>
+                <button class="btn-danger auth-only" id="btn-logout" onclick="logout()">🚪 登出</button>
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <div class="table-section">
+                <div class="table-nav">
+                    <div class="week-info" id="week-display">連線中...</div>
+                    <div class="nav-buttons">
+                        <button id="btn-nav-prev" onclick="navigateTime(-1)">◀ 上一週</button>
+                        <button id="btn-nav-next" onclick="navigateTime(1)">下一週 ▶</button>
+                    </div>
+                </div>
+                <div id="capture-area">
+                    <div class="responsive-table">
+                        <table id="timetable">
+                            <thead><tr id="table-header"></tr></thead>
+                            <tbody id="table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card" id="legend-card">
+                    <h3>🎨 開放狀態說明</h3>
+                    <ul class="legend-list">
+                        <li class="legend-item" style="background-color: var(--available-color); color: #f57f17;">🟡 可選當值時間</li>
+                        <li class="legend-item" style="background-color: var(--type-duty); color: #c62828;">🛠️ 當值</li>
+                        <li class="legend-item" style="background-color: var(--type-event); color: #6a1b9a;">🎉 活動</li>
+                        <li class="legend-item" style="background-color: var(--type-private); color: #616161;">🔒 全私人 (不對外開放)</li>
+                        <li class="legend-item" style="background-color: var(--type-sup-private); color: #616161;">🔒 客廳私人 (半開放)</li>
+                    </ul>
+                </div>
+
+                <div class="card panel-only" id="input-panel">
+                    <h3>✏️ 編輯時間表資料</h3>
+                    <div class="input-group">
+                        <label id="selected-slot-label">請點選或滑動多選排班格子...</label>
+                        <div class="input-row">
+                            <input type="text" id="user-name-input" placeholder="請輸入名字..." disabled>
+                            <select id="schedule-type-select" disabled>
+                                <option value="duty">🛠️ 當值</option>
+                                <option value="event">🎉 活動</option>
+                                <option value="private">🔒 全私人</option>
+                                <option value="sup-private">🔒 客廳私人</option>
+                            </select>
+                        </div>
+                        <div class="input-row">
+                            <button class="btn-primary" id="btn-save-data" onclick="saveMultiSlotData()" style="width: 100%;" disabled>儲存</button>
+                        </div>
+                        <button class="btn-warn manager-only" id="btn-set-available" onclick="setMultiSlotAvailable()" style="width: 100%;">設為可選當值時間 (🟡)</button>
+                        <button class="btn-danger" id="btn-clear-slot" onclick="clearMultiSlotData()" style="width: 100%;" disabled>清除所選格子</button>
+                    </div>
+                </div>
+
+                <div class="card panel-only" id="function-panel">
+                    <h3>📸 時間表匯出</h3>
+                    <button class="btn-primary" style="width:100%; font-weight: bold;" onclick="downloadTableAsImage()">📥 下載本週時間表圖片</button>
+                </div>
+
+                <div class="card stats-only" id="stats-card">
+                    <h3>📊 本月當值時數排行</h3>
+                    <ul class="stats-list" id="stats-list"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="login-modal">
+        <div class="modal-content">
+            <h3 id="modal-title">系統密碼驗證</h3>
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+                <label style="font-size: 13px; font-weight: bold; color:#666;">請輸入密碼：</label>
+                <input type="password" id="login-password" placeholder="請輸入密碼..." onkeydown="if(event.key==='Enter') submitLogin()">
+            </div>
+            <div class="modal-actions">
+                <button onclick="closeLoginModal()">取消</button>
+                <button class="btn-primary" onclick="submitLogin()">確認登入</button>
+            </div>
+        </div>
+    </div>
+
+    <script define:vars={{ supabaseUrl: import.meta.env.PUBLIC_SUPABASE_URL, supabaseKey: import.meta.env.PUBLIC_SUPABASE_ANON_KEY }}>
+        // 優先使用 ../lib/supabase 匯入的 supabase instance；若環境變數未透過 define 注入則 fallback
+        window.__SUPABASE_ENV__ = { supabaseUrl, supabaseKey };
+    </script>
+
+    <script>
+        import { supabase } from '../lib/supabase';
+
+        const TABLE_NAME = 'schedules';
+        const MEMBERS_TABLE_NAME = 'slowpace_members';
+        const client = supabase;
+
+        const holidays = ["2026-01-01", "2026-02-17", "2026-02-18", "2026-02-19", "2026-04-03", "2026-04-04", "2026-04-06", "2026-04-07", "2026-05-01", "2026-05-25", "2026-06-19", "2026-07-01", "2026-09-26", "2026-10-01", "2026-10-19", "2026-12-25", "2026-12-26"];
+
+        let currentRole = "guest";
+        let isMemberAutoLoggedIn = false;
+        let dbMonths = [];
+        let cachedSchedule = {};
+        let currentMonth = "";
+
+        let currentWeekOffset = 0;
+        let mobileDayOffset = 0;
+        let isMobileView = false;
+
+        let activeFilterUser = null;
+        let selectedKeys = [];
+        let pendingTargetRole = "";
+        let currentLocation = "舍";
+
+        let isDragging = false;
+
+        /**
+         * 將 slowpace_members 的 tier 映射為系統角色：
+         * 空間友 / 實習生 / 客棧人 / 店長（亦相容常見英文字串）
+         */
+        function mapTierToRole(rawTier) {
+            if (!rawTier || typeof rawTier !== 'string') return null;
+            const normalized = rawTier.trim().toLowerCase();
+
+            if (normalized.includes('店長') || normalized === 'manager' || normalized === 'admin' || normalized === 'owner') {
+                return 'manager';
+            }
+            if (normalized.includes('實習生') || normalized === 'intern') {
+                return 'intern';
+            }
+            if (normalized.includes('空間友') || normalized === 'friend' || normalized === 'space_friend') {
+                return 'friend';
+            }
+            if (normalized.includes('客棧人') || normalized === 'inn_user' || normalized === 'innuser' || normalized === 'inn') {
+                return 'inn_user';
+            }
+            return null;
+        }
+
+        /**
+         * 自動讀取目前 Supabase Auth 使用者在 slowpace_members 的 tier 欄位並自動登入對應角色
+         */
+        async function autoLoginFromMemberTier(showWelcomeAlert = false) {
+            try {
+                const { data: authData, error: authError } = await client.auth.getUser();
+                const user = authData?.user;
+                if (authError || !user) {
+                    isMemberAutoLoggedIn = false;
+                    return false;
+                }
+
+                // 優先以 user_id / id 查詢，若無則以 email 查詢
+                let memberRow = null;
+
+                const byId = await client
+                    .from(MEMBERS_TABLE_NAME)
+                    .select('tier')
+                    .or(`user_id.eq.${user.id},id.eq.${user.id}`)
+                    .maybeSingle();
+
+                if (byId.data && byId.data.tier) {
+                    memberRow = byId.data;
+                } else if (user.email) {
+                    const byEmail = await client
+                        .from(MEMBERS_TABLE_NAME)
+                        .select('tier')
+                        .eq('email', user.email)
+                        .maybeSingle();
+                    if (byEmail.data && byEmail.data.tier) {
+                        memberRow = byEmail.data;
+                    }
+                }
+
+                const mappedRole = mapTierToRole(memberRow?.tier);
+                if (!mappedRole) {
+                    isMemberAutoLoggedIn = false;
+                    return false;
+                }
+
+                currentRole = mappedRole;
+                isMemberAutoLoggedIn = true;
+                selectedKeys = [];
+
+                if (mappedRole === 'friend') {
+                    executeSwitch('舍');
+                    if (showWelcomeAlert) alert("🍇 已自動辨識「空間友」身份並登入！(已鎖定空間客舍自由填寫)");
+                } else if (mappedRole === 'inn_user') {
+                    executeSwitch('棧');
+                    if (showWelcomeAlert) alert("🪵 已自動辨識「客棧人」身份並登入！(已鎖定空間客棧自由填寫)");
+                } else if (mappedRole === 'intern') {
+                    if (showWelcomeAlert) alert("🔑 已自動辨識「實習生」身份並登入！");
+                } else if (mappedRole === 'manager') {
+                    if (showWelcomeAlert) alert("👑 已自動辨識「店長」身份並登入！");
+                }
+
+                applyRoleVisibility();
+                renderTable();
+                return true;
+            } catch (err) {
+                console.error('自動讀取 slowpace_members tier 失敗:', err);
+                isMemberAutoLoggedIn = false;
+                return false;
+            }
+        }
+
+        function checkIsMobile() {
+            isMobileView = window.innerWidth <= 768;
+            if (!isMobileView) {
+                mobileDayOffset = 0;
+            }
+        }
+
+        function getTimeSlotsForCurrentLocation() {
+            const slots = [];
+            const startHour = (currentLocation === '舍') ? 9 : 13;
+            for (let i = startHour; i <= 22; i++) {
+                const currentStr = i < 10 ? `0${i}:00` : `${i}:00`;
+                const nextStr = (i + 1) < 10 ? `0${i + 1}:00` : `${i + 1}:00`;
+                slots.push(`${currentStr}-${nextStr}`);
+            }
+            return slots;
+        }
+
+        // 🚀 4. 日期格式去零轉換函式（2026-06-28 轉為 28/6）
+        function formatCleanDate(dateStr) {
+            if (!dateStr) return "";
+            const parts = dateStr.split('-');
+            if (parts.length < 3) return dateStr;
+            const month = parseInt(parts[1], 10);
+            const day = parseInt(parts[2], 10);
+            return `${day}/${month}`;
+        }
+
+        async function initSystem() {
+            checkIsMobile();
+            window.addEventListener('resize', () => {
+                const oldMode = isMobileView;
+                checkIsMobile();
+                if (oldMode !== isMobileView) {
+                    renderTable();
+                }
+            });
+
+            initDragSelection();
+
+            document.getElementById('week-display').innerText = "雲端同步中...";
+            try {
+                let { data: configData } = await client.from('config').select('*');
+                const monthsConf = configData ? configData.find(c => c.key === 'months') : null;
+                dbMonths = monthsConf ? monthsConf.value : ["2026-05", "2026-06"];
+
+                // 🚀 核心改動：自動定位到當天
+                const today = new Date();
+                const todayYYYYMM = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+                const todaySQL = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+                // 1. 檢查資料庫有沒有當前的月份，有就跳過去，沒有就預設第一個
+                if (dbMonths.includes(todayYYYYMM)) {
+                    currentMonth = todayYYYYMM;
+                } else {
+                    currentMonth = dbMonths[0] || todayYYYYMM;
+                }
+
+                // 2. 初始化月份下拉選單（必須先執行這行，後面算週別才精準）
+                updateMonthSelectUI();
+
+                // 3. 自動計算今天是在這個月的第幾週、手機版是在第幾天
+                const weeks = getWeeksInMonth(currentMonth);
+                let foundWeekIdx = 0;
+                let foundMobileDayOffset = 0;
+
+                for (let w = 0; w < weeks.length; w++) {
+                    const dayIdx = weeks[w].findIndex(d => d.full === todaySQL);
+                    if (dayIdx !== -1) {
+                        foundWeekIdx = w;
+                        if (dayIdx < 3) foundMobileDayOffset = 0;
+                        else if (dayIdx < 6) foundMobileDayOffset = 3;
+                        else foundMobileDayOffset = 6;
+                        break;
+                    }
+                }
+
+                currentWeekOffset = foundWeekIdx;
+                mobileDayOffset = foundMobileDayOffset;
+
+                let { data: scheduleData } = await client.from(TABLE_NAME).select('slot_key, user_name');
+                cachedSchedule = {};
+                if (scheduleData) {
+                    scheduleData.forEach(row => {
+                        if (row.user_name.includes('__')) {
+                            const [name, type] = row.user_name.split('__');
+                            cachedSchedule[row.slot_key] = { name, type };
+                        } else {
+                            cachedSchedule[row.slot_key] = { name: row.user_name, type: 'duty' };
+                        }
+                    });
+                }
+
+                updateMonthSelectUI();
+
+                // 自動檢查 slowpace_members 的 tier 並登入對應角色
+                const autoLogged = await autoLoginFromMemberTier(false);
+                if (!autoLogged) {
+                    applyRoleVisibility();
+                    renderTable();
+                }
+
+                // 監聽 Supabase Auth 狀態變化，若會員登入或切換帳號則自動更新 tier 權限
+                client.auth.onAuthStateChange(async (event) => {
+                    if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+                        await autoLoginFromMemberTier(false);
+                    } else if (event === 'SIGNED_OUT' && isMemberAutoLoggedIn) {
+                        isMemberAutoLoggedIn = false;
+                        currentRole = 'guest';
+                        selectedKeys = [];
+                        applyRoleVisibility();
+                        renderTable();
+                    }
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function initDragSelection() {
+            const startDrag = () => { if (currentRole !== 'guest') isDragging = true; };
+            const endDrag = () => { isDragging = false; };
+
+            window.addEventListener('mousedown', startDrag);
+            window.addEventListener('mouseup', endDrag);
+            window.addEventListener('touchstart', startDrag);
+            window.addEventListener('touchend', endDrag);
+
+            window.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                const touch = e.touches[0];
+                const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+                if (elem && elem.classList.contains('slot')) {
+                    const key = elem.getAttribute('data-key');
+                    const rawName = elem.getAttribute('data-raw');
+                    processSelectAction(elem, key, rawName);
+                }
+            });
+        }
+
+        function toggleLocation() {
+            if (currentRole === 'friend' || currentRole === 'inn_user') return;
+            if (currentLocation === '舍') executeSwitch('棧');
+            else executeSwitch('舍');
+        }
+
+        function executeSwitch(loc) {
+            currentLocation = loc;
+            const mainBtn = document.getElementById('location-toggle-btn');
+
+            if (loc === '舍') {
+                document.body.classList.remove('theme-inn');
+                mainBtn.innerText = "🏠 當前地點：空間客舍 (點擊切換)";
+                mainBtn.style.background = "#2b579a";
+            } else {
+                document.body.classList.add('theme-inn');
+                mainBtn.innerText = "🌲 當前地點：空間客棧 (點擊切換)";
+                mainBtn.style.background = "#2e7d32";
+            }
+
+            applyRoleVisibility();
+            resetInputPanel();
+            renderTable();
+        }
+
+        function openLoginModal(role) {
+            pendingTargetRole = role;
+            if (role === 'manager') document.getElementById('modal-title').innerText = "👑 店長模式密碼驗證";
+            else if (role === 'friend') document.getElementById('modal-title').innerText = "🍇 空間友模式密碼驗證";
+            else if (role === 'inn_user') document.getElementById('modal-title').innerText = "🪵 客棧人模式密碼驗證";
+            else document.getElementById('modal-title').innerText = "👤 實習生模式密碼驗證";
+
+            document.getElementById('login-password').value = "";
+            document.getElementById('login-modal').classList.add('active');
+            document.getElementById('login-password').focus();
+        }
+
+        function closeLoginModal() {
+            document.getElementById('login-modal').classList.remove('active');
+        }
+
+        async function submitLogin() {
+            const pass = document.getElementById('login-password').value.trim();
+            if (!pass) return;
+
+            let { data } = await client.from('config').select('*').eq('key', 'passwords').single();
+            const pwdDb = data.value;
+
+            if (pendingTargetRole === 'manager' && pass === pwdDb.manager) {
+                currentRole = "manager";
+                alert("👑 歡迎店長登入！");
+            } else if (pendingTargetRole === 'intern' && pass === pwdDb.intern) {
+                currentRole = "intern";
+                alert("👤 歡迎實習生登入！");
+            } else if (pendingTargetRole === 'friend' && pass === pwdDb.friend) {
+                currentRole = "friend";
+                executeSwitch('舍');
+                alert("🍇 歡迎空間友登入！(已鎖定空間客舍自由填寫)");
+            } else if (pendingTargetRole === 'inn_user' && pass === pwdDb.inn_user) {
+                currentRole = "inn_user";
+                executeSwitch('棧');
+                alert("🪵 歡迎客棧人登入！(已鎖定空間客棧自由寫)");
+            } else {
+                alert("❌ 密碼錯誤！");
+                return;
+            }
+
+            closeLoginModal();
+            selectedKeys = [];
+            applyRoleVisibility();
+            renderTable();
+        }
+
+        async function logout() {
+            if (isMemberAutoLoggedIn) {
+                try {
+                    await client.auth.signOut();
+                } catch (e) {
+                    console.error('登出 Auth 時發生錯誤:', e);
+                }
+                isMemberAutoLoggedIn = false;
+            }
+            currentRole = "guest";
+            selectedKeys = [];
+            applyRoleVisibility();
+            renderTable();
+        }
+
+        function applyRoleVisibility() {
+            const badge = document.getElementById('role-display');
+            const mainBtn = document.getElementById('location-toggle-btn');
+
+            document.querySelectorAll('.manager-only').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.auth-only').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.panel-only').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.stats-only').forEach(el => el.style.display = 'none');
+
+            document.getElementById('btn-login-friend').style.display = 'none';
+            document.getElementById('btn-login-innuser').style.display = 'none';
+            document.getElementById('btn-login-intern').style.display = 'inline-block';
+            document.getElementById('btn-login-manager').style.display = 'inline-block';
+            mainBtn.classList.remove('locked');
+
+            if (currentRole === 'guest') {
+                if (currentLocation === '舍') document.getElementById('btn-login-friend').style.display = 'inline-block';
+                else document.getElementById('btn-login-innuser').style.display = 'inline-block';
+            }
+
+            if (currentRole === 'manager') {
+                badge.innerText = isMemberAutoLoggedIn ? "店長模式 (會員自動登入)" : "店長模式";
+                badge.className = "role-badge role-manager";
+                document.querySelectorAll('.manager-only').forEach(el => el.style.display = 'inline-block');
+                document.querySelectorAll('.auth-only').forEach(el => el.style.display = 'inline-block');
+                document.querySelectorAll('.panel-only').forEach(el => el.style.display = 'block');
+                document.querySelectorAll('.stats-only').forEach(el => el.style.display = 'block');
+                document.getElementById('btn-login-manager').style.display = 'none';
+            } else if (currentRole === 'intern' || currentRole === 'friend' || currentRole === 'inn_user') {
+                document.querySelectorAll('.auth-only').forEach(el => el.style.display = 'inline-block');
+                document.querySelectorAll('.panel-only').forEach(el => el.style.display = 'block');
+                document.querySelectorAll('.stats-only').forEach(el => el.style.display = 'block');
+                document.getElementById('btn-login-intern').style.display = 'none';
+
+                if (currentRole === 'intern') {
+                    badge.innerText = isMemberAutoLoggedIn ? "實習生模式 (會員自動登入)" : "實習生模式";
+                    badge.className = "role-badge role-intern";
+                } else if (currentRole === 'friend') {
+                    badge.innerText = isMemberAutoLoggedIn ? "空間友模式 (會員自動登入)" : "空間友模式";
+                    badge.className = "role-badge role-friend";
+                    mainBtn.classList.add('locked');
+                } else if (currentRole === 'inn_user') {
+                    badge.innerText = isMemberAutoLoggedIn ? "客棧人模式 (會員自動登入)" : "客棧人模式";
+                    badge.className = "role-badge role-innuser";
+                    mainBtn.classList.add('locked');
+                }
+            } else {
+                badge.innerText = "一般模式";
+                badge.className = "role-badge role-guest";
+            }
+            resetInputPanel();
+        }
+
+        function getWeeksInMonth(monthStr) {
+            if (!monthStr) return [];
+            const [year, month] = monthStr.split('-').map(Number);
+
+            const firstDay = new Date(year, month - 1, 1);
+            const lastDay = new Date(year, month, 0);
+
+            let start = new Date(firstDay);
+            while (start.getDay() !== 1) {
+                start.setDate(start.getDate() - 1);
+            }
+
+            const weeks = [];
+            let curr = new Date(start);
+
+            while (curr <= lastDay || curr.getDay() !== 1) {
+                if (curr.getDay() === 1) {
+                    let week = [];
+                    for (let i = 0; i < 7; i++) {
+                        let d = new Date(curr);
+
+                        const yyyy = d.getFullYear();
+                        const mm = String(d.getMonth() + 1).padStart(2, '0');
+                        const dd = String(d.getDate()).padStart(2, '0');
+                        const fullDateStr = `${yyyy}-${mm}-${dd}`;
+
+                        const isSunday = (d.getDay() === 0);
+                        const isHoliday = holidays.includes(fullDateStr);
+
+                        let cleanLabel = "";
+                        if (isSunday || isHoliday) {
+                            cleanLabel = `<span style="color: #f56c6c; font-weight: bold;">${d.getDate()}/${d.getMonth() + 1} (${['日','一','二','三','四','五','六'][d.getDay()]})</span>`;
+                        } else {
+                            cleanLabel = `${d.getDate()}/${d.getMonth() + 1} (${['日','一','二','三','四','五','六'][d.getDay()]})`;
+                        }
+
+                        week.push({ full: fullDateStr, label: cleanLabel });
+                        curr.setDate(curr.getDate() + 1);
+                    }
+                    weeks.push(week);
+                    if (curr > lastDay) break;
+                }
+            }
+            return weeks;
+        }
+
+        function renderTable() {
+            const weeks = getWeeksInMonth(currentMonth);
+            if (weeks.length === 0) return;
+
+            if (currentWeekOffset >= weeks.length) currentWeekOffset = 0;
+            const fullWeek = weeks[currentWeekOffset];
+
+            let visibleDays = [];
+            const prevBtn = document.getElementById('btn-nav-prev');
+            const nextBtn = document.getElementById('btn-nav-next');
+
+            if (isMobileView) {
+                if (mobileDayOffset === 0) {
+                    visibleDays = fullWeek.slice(0, 3);
+                } else if (mobileDayOffset === 3) {
+                    visibleDays = fullWeek.slice(3, 6);
+                } else {
+                    visibleDays = fullWeek.slice(6, 7);
+                }
+                prevBtn.innerText = "⬅️ 前三日";
+                nextBtn.innerText = "後三日 ➡️";
+            } else {
+                visibleDays = fullWeek;
+                prevBtn.innerText = "◀ 上一週";
+                nextBtn.innerText = "下一週 ▶";
+            }
+
+            // 🚀 4. 表頭大標題也去零
+            const dateStartLabel = formatCleanDate(visibleDays[0].full);
+            const dateEndLabel = formatCleanDate(visibleDays[visibleDays.length - 1].full);
+            const locTitle = currentLocation === '舍' ? '空間客舍' : '空間客棧';
+
+            document.getElementById('week-display').innerText = `${dateStartLabel} ~ ${dateEndLabel} ${locTitle}開放時間表`;
+
+            const header = document.getElementById('table-header');
+            header.innerHTML = `<th class="time-col">時間</th>` + visibleDays.map(day => `<th>${day.label}</th>`).join('');
+
+            const body = document.getElementById('table-body');
+            let html = "";
+            const currentSlots = getTimeSlotsForCurrentLocation();
+
+            currentSlots.forEach(slot => {
+                html += `<tr><td class="time-col">${slot}</td>`;
+                visibleDays.forEach(day => {
+                    const dbKey = `${currentLocation}_${day.full}_${slot}`;
+                    const slotData = cachedSchedule[dbKey] || null;
+
+                    let displayText = "";
+                    let statusClass = "";
+                    let rawName = "";
+
+                    if (slotData) {
+                        rawName = slotData.name;
+                        if (rawName === "AVAILABLE") {
+                            displayText = "可選當值時間";
+                            statusClass = "available";
+                        } else {
+                            statusClass = `occ-${slotData.type}`;
+                            displayText = rawName;
+                        }
+                    }
+
+                    if (selectedKeys.includes(dbKey)) {
+                        statusClass += " current-selected";
+                    }
+
+                    html += `<td class="slot ${statusClass}" data-key="${dbKey}" data-raw="${rawName}" onmouseenter="handleSlotMouseEnter(this, '${dbKey}', '${rawName}')" mousedown="handleSlotMouseDown(this, '${dbKey}', '${rawName}')" onclick="handleSlotClick(this, '${dbKey}', '${rawName}')">${displayText}</td>`;
+                });
+                html += `</tr>`;
+            });
+            body.innerHTML = html;
+
+            calculateStats();
+            applyHighlighting();
+        }
+
+        function handleSlotMouseDown(element, key, rawName) {
+            if (currentRole === 'guest') return;
+            processSelectAction(element, key, rawName);
+        }
+
+        function handleSlotMouseEnter(element, key, rawName) {
+            if (!isDragging || currentRole === 'guest') return;
+            processSelectAction(element, key, rawName);
+        }
+
+        function processSelectAction(element, key, rawName) {
+            if (currentRole === 'intern' && rawName !== "AVAILABLE" && !selectedKeys.includes(key) && !element.classList.contains('available')) {
+                return;
+            }
+
+            if (!selectedKeys.includes(key)) {
+                selectedKeys.push(key);
+                element.classList.add('current-selected');
+                updateInputPanelUI(key, rawName);
+            }
+        }
+
+        function handleSlotClick(element, key, rawName) {
+            if (currentRole === 'guest') {
+                if (rawName && rawName !== "AVAILABLE") toggleFilter(rawName);
+                else toggleFilter(null);
+            } else {
+                if (selectedKeys.includes(key)) {
+                    selectedKeys = selectedKeys.filter(k => k !== key);
+                    element.classList.remove('current-selected');
+                } else {
+                    if (currentRole === 'intern' && rawName !== "AVAILABLE" && !element.classList.contains('available')) return;
+                    selectedKeys.push(key);
+                    element.classList.add('current-selected');
+                }
+
+                if (selectedKeys.length > 0) {
+                    updateInputPanelUI(key, rawName);
+                } else {
+                    resetInputPanel();
+                }
+            }
+        }
+
+        function updateInputPanelUI(key, rawName) {
+            document.getElementById('selected-slot-label').innerText = `已選取 ${selectedKeys.length} 個時段格`;
+            document.getElementById('user-name-input').disabled = false;
+            document.getElementById('schedule-type-select').disabled = false;
+
+            if (selectedKeys.length === 1) {
+                const slotData = cachedSchedule[key];
+                document.getElementById('user-name-input').value = (rawName === "AVAILABLE") ? "" : rawName;
+                document.getElementById('schedule-type-select').value = (slotData && slotData.type) ? slotData.type : "duty";
+            }
+            document.getElementById('btn-save-data').disabled = false;
+            document.getElementById('btn-clear-slot').disabled = false;
+        }
+
+        function navigateTime(direction) {
+            const weeks = getWeeksInMonth(currentMonth);
+
+            if (isMobileView) {
+                if (direction === 1) {
+                    if (mobileDayOffset === 0) {
+                        mobileDayOffset = 3;
+                    } else if (mobileDayOffset === 3) {
+                        mobileDayOffset = 6;
+                    } else {
+                        if (currentWeekOffset < weeks.length - 1) {
+                            currentWeekOffset++;
+                            mobileDayOffset = 0;
+                        }
+                    }
+                } else {
+                    if (mobileDayOffset === 6) {
+                        mobileDayOffset = 3;
+                    } else if (mobileDayOffset === 3) {
+                        mobileDayOffset = 0;
+                    } else {
+                        if (currentWeekOffset > 0) {
+                            currentWeekOffset--;
+                            mobileDayOffset = 6;
+                        }
+                    }
+                }
+            } else {
+                currentWeekOffset += direction;
+                if (currentWeekOffset < 0) currentWeekOffset = 0;
+                if (currentWeekOffset >= weeks.length) currentWeekOffset = weeks.length - 1;
+            }
+            renderTable();
+        }
+
+        async function saveMultiSlotData() {
+            if (selectedKeys.length === 0) return;
+            const nameVal = document.getElementById('user-name-input').value.trim();
+            const typeVal = document.getElementById('schedule-type-select').value;
+            if (!nameVal) { alert("請輸入名字"); return; }
+
+            for (let key of selectedKeys) {
+                cachedSchedule[key] = { name: nameVal, type: typeVal };
+                const compositeValue = `${nameVal}__${typeVal}`;
+                await client.from(TABLE_NAME).upsert({ slot_key: key, user_name: compositeValue }, { onConflict: 'slot_key' });
+            }
+
+            resetInputPanel();
+            renderTable();
+        }
+
+        async function setMultiSlotAvailable() {
+            if (selectedKeys.length === 0 || currentRole !== 'manager') return;
+            for (let key of selectedKeys) {
+                cachedSchedule[key] = { name: "AVAILABLE", type: "duty" };
+                await client.from(TABLE_NAME).upsert({ slot_key: key, user_name: "AVAILABLE" }, { onConflict: 'slot_key' });
+            }
+            resetInputPanel();
+            renderTable();
+        }
+
+        async function clearMultiSlotData() {
+            if (selectedKeys.length === 0) return;
+            for (let key of selectedKeys) {
+                if (currentRole === 'intern') {
+                    cachedSchedule[key] = { name: "AVAILABLE", type: "duty" };
+                    await client.from(TABLE_NAME).upsert({ slot_key: key, user_name: "AVAILABLE" }, { onConflict: 'slot_key' });
+                } else {
+                    delete cachedSchedule[key];
+                    await client.from(TABLE_NAME).delete().eq('slot_key', key);
+                }
+            }
+            resetInputPanel();
+            renderTable();
+        }
+
+        function resetInputPanel() {
+            selectedKeys = [];
+            document.getElementById('selected-slot-label').innerText = "請點選或滑動多選排班格子...";
+            document.getElementById('user-name-input').value = "";
+            document.getElementById('user-name-input').disabled = true;
+            document.getElementById('schedule-type-select').disabled = true;
+            document.getElementById('btn-save-data').disabled = true;
+            document.getElementById('btn-clear-slot').disabled = true;
+            document.querySelectorAll('.slot').forEach(el => el.classList.remove('current-selected'));
+        }
+
+        function toggleFilter(name) {
+            activeFilterUser = (activeFilterUser === name) ? null : name;
+            applyHighlighting();
+        }
+
+        function applyHighlighting() {
+            document.querySelectorAll('.slot').forEach(el => {
+                const user = el.getAttribute('data-raw');
+                el.classList.remove('highlighted', 'dimmed');
+                if (activeFilterUser) {
+                    if (user && user.includes(activeFilterUser)) el.classList.add('highlighted');
+                    else el.classList.add('dimmed');
+                }
+            });
+
+            document.querySelectorAll('.stats-item').forEach(item => {
+                item.classList.remove('active');
+                if (activeFilterUser && item.innerText.includes(activeFilterUser)) {
+                    item.classList.add('active');
+                }
+            });
+        }
+
+        function downloadTableAsImage() {
+            const target = document.querySelector('.table-section');
+            const weekDisplay = document.getElementById('week-display').innerText;
+
+            html2canvas(target, {
+                backgroundColor: "#ffffff",
+                scale: 2,
+                logging: false
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `${weekDisplay}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        }
+
+        async function addNewMonth() {
+            if (currentRole !== 'manager') return;
+            const val = prompt("請輸入新月份 (格式: YYYY-MM)，例如: 2026-07");
+            if (/^\d{4}-\d{2}$/.test(val)) {
+                if (!dbMonths.includes(val)) {
+                    dbMonths.push(val); dbMonths.sort(); currentMonth = val;
+                    await client.from('config').upsert({ key: 'months', value: dbMonths });
+                    initSystem();
+                }
+            }
+        }
+
+        async function deleteCurrentMonth() {
+            if (currentRole !== 'manager') return;
+            if (confirm(`確定要刪除整個 ${currentMonth} 月份嗎？`)) {
+                dbMonths = dbMonths.filter(m => m !== currentMonth);
+                await client.from('config').upsert({ key: 'months', value: dbMonths });
+                await client.from(TABLE_NAME).delete().like('slot_key', `%_${currentMonth}%`);
+                currentMonth = dbMonths[0] || "";
+                initSystem();
+            }
+        }
+
+        function updateMonthSelectUI() {
+            const select = document.getElementById('month-select');
+            select.innerHTML = dbMonths.map(m => `<option value="${m}" ${m === currentMonth ? 'selected' : ''}>${m}</option>`).join('');
+        }
+
+        function switchMonth() {
+            currentMonth = document.getElementById('month-select').value;
+            currentWeekOffset = 0;
+            mobileDayOffset = 0;
+            renderTable();
+        }
+
+        function calculateStats() {
+            const counts = {};
+            const currentSlots = getTimeSlotsForCurrentLocation();
+            const allWeeks = getWeeksInMonth(currentMonth);
+
+            allWeeks.forEach(week => {
+                week.forEach(day => {
+                    currentSlots.forEach(slot => {
+                        const dbKey = `${currentLocation}_${day.full}_${slot}`;
+                        const slotData = cachedSchedule[dbKey];
+
+                        if (slotData && slotData.name && slotData.name !== "AVAILABLE" && slotData.type === 'duty') {
+                            const names = slotData.name.split(/[，,]/).map(n => n.trim()).filter(n => n !== "");
+                            names.forEach(name => {
+                                counts[name] = (counts[name] || 0) + 1;
+                            });
+                        }
+                    });
+                });
+            });
+
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            const list = document.getElementById('stats-list');
+            list.innerHTML = sorted.map(([name, count]) => `
+                <li class="stats-item" onclick="toggleFilter('${name}')">
+                    <span>👤 ${name}</span><span>${count} 小時</span>
+                </li>
+            `).join('') || "<li>本月無當值排班</li>";
+
+            applyHighlighting();
+        }
+
+        // 暴露 inline 事件所需的函式至 window（Astro module script 預設為局部作用域）
+        Object.assign(window, {
+            toggleLocation,
+            openLoginModal,
+            closeLoginModal,
+            submitLogin,
+            logout,
+            navigateTime,
+            saveMultiSlotData,
+            setMultiSlotAvailable,
+            clearMultiSlotData,
+            toggleFilter,
+            downloadTableAsImage,
+            addNewMonth,
+            deleteCurrentMonth,
+            switchMonth,
+            autoLoginFromMemberTier
+        });
+
+        window.addEventListener('DOMContentLoaded', initSystem);
+    </script>
+</Layout>
