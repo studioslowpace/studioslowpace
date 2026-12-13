@@ -87,6 +87,18 @@ import Layout from '../layouts/Layout.astro';
             </button>
           </div>
 
+          <!-- 依 tier 顯示的捷徑按鈕區 -->
+          <div id="tier-shortcuts-group" class="tier-shortcuts-group" style="display: none;">
+            <a href="/dutyschedule" id="btn-go-dutyschedule" class="tier-shortcut-btn duty-btn" style="display: none;">
+              <span>🗓️</span>
+              <span>客舍/客棧時間編排</span>
+            </a>
+            <a href="/intern" id="btn-go-intern" class="tier-shortcut-btn intern-btn" style="display: none;">
+              <span>🌿</span>
+              <span>實習生專區</span>
+            </a>
+          </div>
+
           <!-- 登出按鈕（放在個人資料內） -->
           <button type="button" id="profile-logout-btn" class="card-logout-btn">🚪 登出帳號</button>
         </div>
@@ -547,6 +559,51 @@ import Layout from '../layouts/Layout.astro';
       color: #FFFFFF;
     }
 
+    /* 依 tier 顯示的捷徑按鈕 */
+    .tier-shortcuts-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tier-shortcut-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      border: 1px solid var(--border-color);
+    }
+
+    .tier-shortcut-btn.duty-btn {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .tier-shortcut-btn.duty-btn:hover {
+      background: var(--accent-brand);
+      border-color: var(--accent-brand);
+      color: #FFFFFF;
+    }
+
+    .tier-shortcut-btn.intern-btn {
+      background: #FAF3E0;
+      border-color: #E7D2A7;
+      color: #6F4E24;
+    }
+
+    .tier-shortcut-btn.intern-btn:hover {
+      background: var(--accent-warm);
+      border-color: var(--accent-warm);
+      color: #FFFFFF;
+    }
+
     /* 登出按鈕（個人資料內） */
     .card-logout-btn {
       width: 100%;
@@ -1004,6 +1061,27 @@ import Layout from '../layouts/Layout.astro';
     let activeYear = 2026;
     let activeMonth = 11;
 
+    // 根據 slowpace_members 的 tier 顯示對應連結按鈕
+    function updateTierShortcutButtons(rawTier: any) {
+      const groupEl = document.getElementById('tier-shortcuts-group');
+      const dutyBtn = document.getElementById('btn-go-dutyschedule');
+      const internBtn = document.getElementById('btn-go-intern');
+
+      const tier = typeof rawTier === 'string' ? rawTier.trim() : '';
+      const canSeeDuty = ['空間友', '實習生', '客棧人', '店長'].includes(tier);
+      const canSeeIntern = ['實習生', '店長'].includes(tier);
+
+      if (dutyBtn) {
+        dutyBtn.style.display = canSeeDuty ? 'flex' : 'none';
+      }
+      if (internBtn) {
+        internBtn.style.display = canSeeIntern ? 'flex' : 'none';
+      }
+      if (groupEl) {
+        groupEl.style.display = (canSeeDuty || canSeeIntern) ? 'flex' : 'none';
+      }
+    }
+
     // 將秒數轉為「X小時Y分」或「Y分」（用於概覽、總計與直條提示）
     function formatReadingDuration(seconds = 0): string {
       const safeSec = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -1363,6 +1441,8 @@ import Layout from '../layouts/Layout.astro';
       if (nameDisplay) nameDisplay.textContent = currentProfile.name || '旅人';
       if (roleDisplay) roleDisplay.textContent = currentProfile.role || '漫步者';
       if (tierBadge) tierBadge.textContent = currentProfile.is_admin ? '👑 店主' : '🌱 鄰里人';
+
+      updateTierShortcutButtons(currentProfile.tier);
 
       const todayStr = getTodayDateString();
       const logs = normalizeReadingLogs(currentProfile.reading_logs);
